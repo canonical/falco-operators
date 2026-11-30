@@ -11,8 +11,24 @@ backends:
     systems:
     - ubuntu-24.04:
         runner: [self-hosted, self-hosted-linux-amd64-noble-large]
+    environment:
+      CONCIERGE: concierge-lxd.yaml
+  integration-test-juju4:
+    type: integration-test
+    systems:
+    - ubuntu-24.04:
+        runner: [self-hosted, self-hosted-linux-amd64-noble-large]
+    environment:
+      CONCIERGE: concierge.yaml
+  integration-test-k8s:
+    type: integration-test
+    systems:
+    - ubuntu-24.04:
+        runner: [self-hosted, self-hosted-linux-amd64-noble-large]
+    environment:
+      CONCIERGE: concierge-k8s.yaml
 environment:
-  CONCIERGE: '$(HOST: echo "${CONCIERGE:-concierge-lxd.yaml}")'
+  CONCIERGE: '$(HOST: echo "${CONCIERGE:-concierge.yaml}")'
   OPCLI_GIT_REF: '$(HOST: echo "${OPCLI_GIT_REF:-main}")'
 exclude:
 - .git
@@ -25,12 +41,9 @@ integration-suites:
     working-dir: falco-operator/
     backends:
     - integration-test
-    environment:
-      CONCIERGE: concierge-lxd.yaml
+    - integration-test-juju4
   falcosidekick-k8s-operator/tests/integration/:
     summary: falcosidekick k8s charm integration tests
     working-dir: falcosidekick-k8s-operator/
     backends:
-    - integration-test
-    environment:
-      CONCIERGE: concierge-k8s.yaml
+    - integration-test-k8s
