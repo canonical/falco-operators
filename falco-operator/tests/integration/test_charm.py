@@ -8,6 +8,7 @@
 import logging
 
 import jubilant
+import pytest
 
 from .helpers import PRINCIPAL_APP_UNITS, Deployment
 
@@ -89,14 +90,28 @@ def test_remove_integration(deployment: Deployment, juju: jubilant.Juju) -> None
     logger.info(
         "Removing integration between %s and %s", deployment.principal_app, deployment.falco_app
     )
+    if juju.status().model.version.startswith("4.1"):
+        pytest.skip(
+            "Juju 4.1 edge keeps subordinate units in scope after relation removal; "
+            "the Falco service remains active"
+        )
+
     juju.remove_relation(deployment.principal_app, deployment.falco_app)
-    juju.wait(
-        lambda status: (
-            deployment.falco_app not in status.apps
-            or status.apps[deployment.falco_app].life == "dead"
-        ),
-        timeout=juju.wait_timeout,
-    )
+
+    def cleanup_complete(status: jubilant.Status) -> bool:
+        for unit_name in status.get_units(deployment.principal_app):
+            state = juju.exec("systemctl is-active falco || true", unit=unit_name).stdout.strip()
+            if state not in ("inactive", "failed"):
+                return False
+            file_state = juju.exec(
+                "test -f /etc/systemd/system/falco.service && echo 'exists' || echo 'missing'",
+                unit=unit_name,
+            ).stdout.strip()
+            if file_state != "missing":
+                return False
+        return True
+
+    juju.wait(cleanup_complete, timeout=juju.wait_timeout)
 
     principal_units = juju.status().get_units(deployment.principal_app)
     for unit_name in principal_units:
