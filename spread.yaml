@@ -19,7 +19,7 @@ backends:
     - ubuntu-24.04:
         runner: [self-hosted, self-hosted-linux-amd64-noble-large]
     environment:
-      CONCIERGE: concierge.yaml
+      CONCIERGE: concierge-juju4.yaml
   integration-test-k8s:
     type: integration-test
     systems:
@@ -28,7 +28,7 @@ backends:
     environment:
       CONCIERGE: concierge-k8s.yaml
 environment:
-  CONCIERGE: '$(HOST: echo "${CONCIERGE:-concierge.yaml}")'
+  CONCIERGE: '$(HOST: echo "${CONCIERGE:-concierge-lxd.yaml}")'
   OPCLI_GIT_REF: '$(HOST: echo "${OPCLI_GIT_REF:-main}")'
 exclude:
 - .git
