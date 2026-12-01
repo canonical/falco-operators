@@ -92,11 +92,8 @@ def test_remove_integration(deployment: Deployment, juju: jubilant.Juju) -> None
     juju.remove_relation(deployment.principal_app, deployment.falco_app)
     juju.wait(
         lambda status: (
-            jubilant.all_agents_idle(status)
-            and all(
-                deployment.falco_app not in {name.split("/")[0] for name in unit.subordinates}
-                for unit in status.get_units(deployment.principal_app).values()
-            )
+            deployment.falco_app not in status.apps
+            or status.apps[deployment.falco_app].life == "dead"
         ),
         timeout=juju.wait_timeout,
     )
