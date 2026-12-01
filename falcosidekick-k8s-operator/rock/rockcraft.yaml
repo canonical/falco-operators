@@ -4,6 +4,7 @@
 name: falcosidekick
 # renovate: base: ubuntu:26.04@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db
 base: ubuntu@24.04
+run-user: _daemon_
 adopt-info: "falcosidekick"
 summary: Falcosidekick - Connect Falco to your ecosystem
 description: |
@@ -20,6 +21,8 @@ services:
     override: replace
     summary: Falcosidekick service
     command: falcosidekick -c /etc/falcosidekick/falcosidekick.yaml
+    user: _daemon_
+    group: _daemon_
     on-check-failure:
       health: restart
 
@@ -47,7 +50,7 @@ parts:
       make falcosidekick
     override-prime: |
       craftctl default
-      craftctl set version="$(git -C $CRAFT_PART_SRC describe --abbrev --tags)"
+      craftctl set version="$(git -C $CRAFT_PART_SRC describe --abbrev --tags)-1"
 
   falcosidekick-config:
     plugin: dump

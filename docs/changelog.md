@@ -18,6 +18,10 @@ Each revision is versioned by the date of the revision.
 
 - Build Falco's modern eBPF probe with Clang 19 to avoid verifier-limit failures observed with Clang 18 and 20 on the Ubuntu 26.04 LTS kernel 7.0.
 
+### Changed
+
+- Run the Falcosidekick rock and its workload service as a non-root user, with private TLS keys readable only by that user.
+
 ## 2026-11-23
 
 ### Added

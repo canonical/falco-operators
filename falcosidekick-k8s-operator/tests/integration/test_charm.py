@@ -72,6 +72,22 @@ def test_deploy_charms(juju: jubilant.Juju, charm: str, charm_resource_images: d
     assert status.apps[FALCOSIDEKICK_K8S].app_status.current == "active"
 
 
+def test_workload_runs_without_root(juju: jubilant.Juju):
+    """The Falcosidekick process runs with non-root user and group credentials."""
+    status = juju.status()
+    for unit in status.get_units(FALCOSIDEKICK_K8S):
+        output = juju.ssh(
+            unit,
+            "for proc in /proc/[0-9]*; do "
+            '[ "$(cat "$proc/comm" 2>/dev/null)" = falcosidekick ] || continue; '
+            'grep -E "^(Uid|Gid):" "$proc/status"; done',
+            container="falcosidekick",
+        )
+        credentials = [int(value) for line in output.splitlines() for value in line.split()[1:]]
+        assert credentials, "No Falcosidekick process found"
+        assert all(value != 0 for value in credentials), output
+
+
 def test_config_change_valid_port(juju: jubilant.Juju):
     """
     Arrange: Deploy falcosidekick charm with default config.
