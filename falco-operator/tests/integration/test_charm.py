@@ -41,30 +41,26 @@ def test_falco_files_exist(deployment: Deployment, juju: jubilant.Juju) -> None:
     for unit_name in deployment.units:
         name = unit_name.replace("/", "-")
         logger.info("Checking if falco binary exists in unit %s", unit_name)
-        result = juju.ssh(
-            unit_name,
-            (
-                f"test -f /var/lib/juju/agents/unit-{name}/charm/falco/usr/bin/falco"
-                " && echo 'exists' || echo 'missing'"
-            ),
-        )
+        result = juju.exec(
+            f"test -f /var/lib/juju/agents/unit-{name}/charm/falco/usr/bin/falco"
+            " && echo 'exists' || echo 'missing'",
+            unit=unit_name,
+        ).stdout
         assert "exists" in result.strip(), "Falco binary not found"
 
         logger.info("Checking if falco config exists in unit %s", unit_name)
-        result = juju.ssh(
-            unit_name,
-            (
-                f"test -f /var/lib/juju/agents/unit-{name}/charm/falco/etc/falco/falco.yaml"
-                " && echo 'exists' || echo 'missing'"
-            ),
-        )
+        result = juju.exec(
+            f"test -f /var/lib/juju/agents/unit-{name}/charm/falco/etc/falco/falco.yaml"
+            " && echo 'exists' || echo 'missing'",
+            unit=unit_name,
+        ).stdout
         assert "exists" in result.strip(), "Falco config file not found"
 
         logger.info("Checking if falco systemd service exists in unit %s", unit_name)
-        result = juju.ssh(
-            unit_name,
+        result = juju.exec(
             "test -f /etc/systemd/system/falco.service && echo 'exists' || echo 'missing'",
-        )
+            unit=unit_name,
+        ).stdout
         assert "exists" in result.strip(), "Falco systemd service file not found"
 
 
@@ -76,11 +72,11 @@ def test_falco_service_running(deployment: Deployment, juju: jubilant.Juju) -> N
     """
     for unit_name in deployment.units:
         logger.info("Checking falco service status in unit %s", unit_name)
-        result = juju.ssh(unit_name, "systemctl is-active falco")
+        result = juju.exec("systemctl is-active falco || true", unit=unit_name).stdout
         assert result.strip() == "active", f"Falco service is not active: {result}"
 
         logger.info("Checking falco service enabled status in unit %s", unit_name)
-        result = juju.ssh(unit_name, "systemctl is-enabled falco")
+        result = juju.exec("systemctl is-enabled falco || true", unit=unit_name).stdout
         assert result.strip() == "enabled", f"Falco service is not enabled: {result}"
 
 
@@ -105,12 +101,12 @@ def test_remove_integration(deployment: Deployment, juju: jubilant.Juju) -> None
     principal_units = juju.status().get_units(deployment.principal_app)
     for unit_name in principal_units:
         logger.info("Checking if falco service is stopped in unit %s", unit_name)
-        result = juju.ssh(unit_name, "systemctl is-active falco || echo 'inactive'")
+        result = juju.exec("systemctl is-active falco || true", unit=unit_name).stdout
         assert "inactive" in result or "failed" in result, "Falco service should be inactive"
 
         logger.info("Checking if falco systemd service file is removed in unit %s", unit_name)
-        result = juju.ssh(
-            unit_name,
+        result = juju.exec(
             "test -f /etc/systemd/system/falco.service && echo 'exists' || echo 'missing'",
-        )
+            unit=unit_name,
+        ).stdout
         assert "missing" in result.strip(), "Falco systemd service file should be removed"

@@ -276,10 +276,9 @@ def _free_port() -> int:
 
 def _install_ca(juju: jubilant.Juju, unit: str, ca_cert: Path) -> None:
     """Install the test CA in the unit's system trust store."""
-    remote = f"/home/ubuntu/{uuid.uuid4().hex}-falco-oci-test-ca.crt"
-    juju.scp(ca_cert, f"{unit}:{remote}")
+    payload = ca_cert.read_text(encoding="utf-8").rstrip("\n")
     juju.exec(
-        f"install -m 0644 {remote} /usr/local/share/ca-certificates/falco-oci-test-ca.crt",
+        f"cat > /usr/local/share/ca-certificates/falco-oci-test-ca.crt <<'EOF'\n{payload}\nEOF",
         unit=unit,
     )
     juju.exec("update-ca-certificates", unit=unit)
