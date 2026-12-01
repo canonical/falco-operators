@@ -100,6 +100,14 @@ def test_remove_integration(deployment: Deployment, juju: jubilant.Juju) -> None
 
     principal_units = juju.status().get_units(deployment.principal_app)
     for unit_name in principal_units:
+        logger.info("Waiting for the falco service and unit file to be removed in %s", unit_name)
+        juju.exec(
+            "timeout 600 bash -c 'while systemctl is-active --quiet falco "
+            "|| [ -f /etc/systemd/system/falco.service ]; do sleep 2; done'",
+            unit=unit_name,
+            wait=juju.wait_timeout,
+        )
+
         logger.info("Checking if falco service is stopped in unit %s", unit_name)
         result = juju.exec("systemctl is-active falco || true", unit=unit_name).stdout
         assert "inactive" in result or "failed" in result, "Falco service should be inactive"
