@@ -15,7 +15,7 @@ from .helpers import PRINCIPAL_APP_UNITS, Deployment
 logger = logging.getLogger(__name__)
 
 
-def test_deploy_charms(deployment: Deployment, juju: jubilant.Juju) -> None:
+def test_deploy_charms(deployment: Deployment, juju: jubilant.Juju, base: str) -> None:
     """
     Arrange: Deploy a principal charm with VM constraints and the Falco charm.
     Act: Integrate the Falco charm with the principal charm.
@@ -27,6 +27,11 @@ def test_deploy_charms(deployment: Deployment, juju: jubilant.Juju) -> None:
     assert status.apps[deployment.principal_app].app_status.current == "active"
 
     assert deployment.falco_app in status.apps
+    for principal_unit in status.get_units(deployment.principal_app):
+        version = juju.exec(
+            '. /etc/os-release; printf "%s" "$VERSION_ID"', unit=principal_unit
+        ).stdout.strip()
+        assert version == base.removeprefix("ubuntu@"), f"Unexpected workload OS: {version}"
     assert len(deployment.units) == PRINCIPAL_APP_UNITS
     for unit_name in deployment.units:
         unit = status.get_units(deployment.falco_app)[unit_name]

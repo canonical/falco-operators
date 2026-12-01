@@ -37,14 +37,25 @@ from .helpers import (
 logger = logging.getLogger(__name__)
 
 
+def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
+    """Exercise each supported workload base unless a single base is requested."""
+    if "base" in metafunc.fixturenames:
+        selected = metafunc.config.getoption("--base")
+        bases = [selected] if selected else ["ubuntu@24.04", "ubuntu@26.04"]
+        metafunc.parametrize("base", bases, scope="session")
+
+
 @pytest.fixture(scope="module", name="charm")
-def charm_fixture(charm_paths):
+def charm_fixture(charm_paths, base: str):
     """Get the falco charm path from built artifacts."""
-    return charm_paths["falco"].path
+    paths = charm_paths["falco"]
+    return paths.path if paths.bases == [None] else paths[base]
 
 
 @pytest.fixture(scope="session", name="juju")
-def juju_fixture(request: pytest.FixtureRequest) -> Generator[jubilant.Juju, None, None]:
+def juju_fixture(
+    request: pytest.FixtureRequest, base: str
+) -> Generator[jubilant.Juju, None, None]:
     """Pytest fixture that wraps :meth:`jubilant.with_model`."""
 
     def show_debug_log(juju: jubilant.Juju):
@@ -58,6 +69,10 @@ def juju_fixture(request: pytest.FixtureRequest) -> Generator[jubilant.Juju, Non
             print(log, end="")
 
     use_existing = request.config.getoption("--use-existing", default=False)
+    if (use_existing or request.config.getoption("--model")) and not request.config.getoption(
+        "--base"
+    ):
+        raise pytest.UsageError("Select --base when reusing an existing model")
     if use_existing:
         juju = jubilant.Juju()
         yield juju
@@ -84,7 +99,7 @@ def juju_fixture(request: pytest.FixtureRequest) -> Generator[jubilant.Juju, Non
 def deployment_fixture(
     juju: jubilant.Juju,
     charm: str,
-    pytestconfig: pytest.Config,
+    base: str,
 ) -> Deployment:
     """Deploy the shared test topology used by the integration tests."""
     principal_app = PRINCIPAL_APP
@@ -96,13 +111,14 @@ def deployment_fixture(
             "ubuntu",
             app=principal_app,
             num_units=PRINCIPAL_APP_UNITS,
-            base=pytestconfig.getoption("--base"),
+            base=base,
+            channel="latest/edge" if base == "ubuntu@26.04" else "latest/stable",
             constraints=PRINCIPAL_APP_CONSTRAINTS,
         )
 
     if falco_app not in current.apps:
         logger.info("Deploying %s", falco_app)
-        juju.deploy(charm, app=falco_app)
+        juju.deploy(charm, app=falco_app, base=base)
 
     logger.info("Integrating %s with %s", principal_app, falco_app)
     try:

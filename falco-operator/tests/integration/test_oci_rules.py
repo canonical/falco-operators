@@ -27,6 +27,20 @@ from .helpers import (
 logger = logging.getLogger(__name__)
 
 
+def _wait_for_rule_event(juju: jubilant.Juju, unit: str, marker: str) -> None:
+    """Verify the installed rule captures a process, not just that Falco started."""
+
+    def event_received(_: jubilant.Status) -> bool:
+        result = juju.exec(
+            "/usr/bin/true; journalctl -u falco --since '1 minute ago' --no-pager -o cat "
+            f"--grep={shlex.quote(marker)} || true",
+            unit=unit,
+        )
+        return marker in result.stdout
+
+    juju.wait(event_received, timeout=juju.wait_timeout, error=jubilant.any_error)
+
+
 def test_wrong_credentials_are_rejected(
     deployment: Deployment,
     juju: jubilant.Juju,
@@ -81,6 +95,7 @@ def test_valid_credentials_install_rules(
         juju.exec("systemctl is-active falcoctl-rules-follow", unit=deployment.unit).stdout.strip()
         == "active"
     )
+    _wait_for_rule_event(juju, deployment.unit, RULES_V1_MARKER)
 
 
 def test_artifact_updates_are_followed(
@@ -98,6 +113,7 @@ def test_artifact_updates_are_followed(
         juju.exec("systemctl is-active falcoctl-rules-follow", unit=deployment.unit).stdout.strip()
         == "active"
     )
+    _wait_for_rule_event(juju, deployment.unit, RULES_V2_MARKER)
 
 
 def test_recovers_after_network_outage(

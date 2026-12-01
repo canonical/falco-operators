@@ -10,6 +10,10 @@ Each revision is versioned by the date of the revision.
 
 ## 2026-12-01
 
+### Added
+
+- Add an Ubuntu 26.04 AMD64 build of the Falco machine charm alongside Ubuntu 24.04, with deployment and OCI rule integration coverage for both bases on Juju 3.6 and 4.1.
+
 ### Fixed
 
 - Build Falco's modern eBPF probe with Clang 19 to avoid verifier-limit failures observed with Clang 18 and 20 on Ubuntu 26.04's kernel 7.0.
