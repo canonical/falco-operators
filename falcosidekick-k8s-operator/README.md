@@ -14,15 +14,13 @@ This does not change the charm container's user.
 
 ## Supported platforms
 
-The charm has separate AMD64 builds for Ubuntu 24.04 and 26.04. These select
-the charm container's userspace, not the Kubernetes node's operating system.
-Both charm builds use the same Ubuntu 26.04 workload rock; a rock has one base
-and does not need to match the charm container's base.
+The charm has one AMD64 build targeting Ubuntu 26.04, and uses an Ubuntu 26.04
+workload rock. These bases select the containers' userspace, not the Kubernetes
+node's operating system. A separate 24.04 charm build is not needed just because
+a Kubernetes node runs Ubuntu 24.04.
 
-The TLS, configuration, workload UID/GID, and ingress integration tests run for
-both charm bases. Pass `--base ubuntu@24.04` or `--base ubuntu@26.04` to test one
-base; otherwise both are tested in separate temporary models. An explicit
-`--base` is required when reusing a model.
+The TLS, configuration, workload UID/GID, and ingress integration tests deploy
+the Ubuntu 26.04 charm build explicitly, even when the CI runner uses 24.04.
 
 ## Contributing
 

@@ -10,25 +10,20 @@ import jubilant
 import pytest
 
 
-def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
-    """Exercise both charm-container bases unless a single base is requested."""
-    if "base" in metafunc.fixturenames:
-        selected = metafunc.config.getoption("--base")
-        bases = [selected] if selected else ["ubuntu@24.04", "ubuntu@26.04"]
-        metafunc.parametrize("base", bases, scope="session")
+@pytest.fixture(scope="session")
+def base(pytestconfig: pytest.Config) -> str:
+    """Use the declared charm-container base, independently of the runner OS."""
+    return pytestconfig.getoption("--base")
 
 
 @pytest.fixture(scope="module", name="charm")
-def charm_fixture(charm_paths, base: str):
+def charm_fixture(charm_paths):
     """Get the falcosidekick-k8s charm path from built artifacts."""
-    paths = charm_paths["falcosidekick-k8s"]
-    return paths.path if paths.bases == [None] else paths[base]
+    return charm_paths["falcosidekick-k8s"].path
 
 
 @pytest.fixture(scope="session", name="juju")
-def juju_fixture(
-    request: pytest.FixtureRequest, base: str
-) -> Generator[jubilant.Juju, None, None]:
+def juju_fixture(request: pytest.FixtureRequest) -> Generator[jubilant.Juju, None, None]:
     """Pytest fixture that wraps :meth:`jubilant.with_model`."""
 
     def show_debug_log(juju: jubilant.Juju):
@@ -42,10 +37,6 @@ def juju_fixture(
             print(log, end="")
 
     use_existing = request.config.getoption("--use-existing", default=False)
-    if (use_existing or request.config.getoption("--model")) and not request.config.getoption(
-        "--base"
-    ):
-        raise pytest.UsageError("Select --base when reusing an existing model")
     if use_existing:
         juju = jubilant.Juju()
         yield juju
