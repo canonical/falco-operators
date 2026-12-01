@@ -50,7 +50,7 @@ parts:
       make falcosidekick
     override-prime: |
       craftctl default
-      craftctl set version="$(git -C $CRAFT_PART_SRC describe --abbrev --tags)-1"
+      craftctl set version="$(git -C $CRAFT_PART_SRC describe --abbrev --tags)"
 
   falcosidekick-config:
     plugin: dump
