@@ -30,6 +30,7 @@ def pytest_addoption(parser):
     parser.addoption(
         "--base",
         action="store",
-        default="ubuntu@24.04",
-        help="Ubuntu base to deploy the charm on",
+        choices=("ubuntu@24.04", "ubuntu@26.04"),
+        default=None,
+        help="Charm base to test (integration tests cover both supported bases by default)",
     )

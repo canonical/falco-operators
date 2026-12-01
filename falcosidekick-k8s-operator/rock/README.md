@@ -2,6 +2,10 @@
 
 This directory holds the [Rock][Rock] image definition for falcosidekick.
 
+The rock uses an Ubuntu 26.04 userspace and runs Pebble and the Falcosidekick
+service as `_daemon_`. The Kubernetes charm can use this rock with either its
+24.04 or 26.04 charm-container build.
+
 ## Build and test
 
 Please follow the [rockcraft documentation][rockcraft documentation] to set up your environment.

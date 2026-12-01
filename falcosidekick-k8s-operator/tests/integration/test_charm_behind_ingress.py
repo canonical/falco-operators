@@ -24,7 +24,7 @@ INGRESS_CHARM_REVISION = 78
 DEPLOY_TIMEOUT = 10 * 60
 
 
-def test_deploy_charms(juju: jubilant.Juju, charm: str, charm_resource_images: dict):
+def test_deploy_charms(juju: jubilant.Juju, charm: str, charm_resource_images: dict, base: str):
     """
     Arrange: Deploy falcosidekick charm.
     Act: Wait for deployment to settle.
@@ -49,6 +49,7 @@ def test_deploy_charms(juju: jubilant.Juju, charm: str, charm_resource_images: d
         charm,
         resources=charm_resource_images["falcosidekick-k8s"],
         app=FALCOSIDEKICK_K8S,
+        base=base,
     )
 
     logger.info("Relating %s and %s", FALCOSIDEKICK_K8S, GRAFANA_AGENT_K8S)
