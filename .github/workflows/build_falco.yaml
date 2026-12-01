@@ -92,7 +92,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             build-essential \
-            clang \
+            clang-19 \
             cmake \
             git \
             libelf-dev \

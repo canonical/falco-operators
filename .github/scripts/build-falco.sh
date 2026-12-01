@@ -14,6 +14,7 @@ cmake \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_CXX_COMPILER="$(command -v g++)" \
     -DCMAKE_C_COMPILER="$(command -v gcc)" \
+    -DMODERN_CLANG_EXE="$(command -v clang-19)" \
     -DCMAKE_VERBOSE_MAKEFILE=On \
     -DUSE_BUNDLED_DEPS=On \
     ..
