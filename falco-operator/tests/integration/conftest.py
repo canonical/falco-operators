@@ -41,7 +41,11 @@ def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
     """Exercise each supported workload base unless a single base is requested."""
     if "base" in metafunc.fixturenames:
         selected = metafunc.config.getoption("--base")
-        bases = [selected] if selected else ["ubuntu@24.04", "ubuntu@26.04"]
+        bases = (
+            [selected]
+            if selected
+            else ["ubuntu@22.04", "ubuntu@24.04", "ubuntu@26.04"]
+        )
         metafunc.parametrize("base", bases, scope="session")
 
 

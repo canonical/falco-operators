@@ -30,7 +30,7 @@ def pytest_addoption(parser):
     parser.addoption(
         "--base",
         action="store",
-        choices=("ubuntu@24.04", "ubuntu@26.04"),
+        choices=("ubuntu@22.04", "ubuntu@24.04", "ubuntu@26.04"),
         default=None,
         help="Ubuntu base to test (integration tests cover all supported bases by default)",
     )
