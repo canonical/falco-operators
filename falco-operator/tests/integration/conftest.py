@@ -37,16 +37,10 @@ from .helpers import (
 logger = logging.getLogger(__name__)
 
 
-def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
-    """Exercise each supported workload base unless a single base is requested."""
-    if "base" in metafunc.fixturenames:
-        selected = metafunc.config.getoption("--base")
-        bases = (
-            [selected]
-            if selected
-            else ["ubuntu@22.04", "ubuntu@24.04", "ubuntu@26.04"]
-        )
-        metafunc.parametrize("base", bases, scope="session")
+@pytest.fixture(scope="session", name="base")
+def base_fixture(request: pytest.FixtureRequest) -> str:
+    """Return the workload base selected for this spread job."""
+    return request.config.getoption("--base")
 
 
 @pytest.fixture(scope="module", name="charm")

@@ -36,12 +36,45 @@ exclude:
 - .venv
 - .*_cache
 integration-suites:
-  falco-operator/tests/integration/:
-    summary: falco machine charm integration tests
+  falco-operator/tests/integration/2204:
+    summary: falco machine charm integration tests on Ubuntu 22.04
     working-dir: falco-operator/
     backends:
     - integration-test
     - integration-test-juju4
+    systems: [ubuntu-24.04]
+    auto-discover: false
+    pytest-arguments-template: '-x --base {{ env.get("BASE", "ubuntu@22.04") }}'
+    environment:
+      BASE: ubuntu@22.04
+      MODULE/test_charm: tests/integration/test_charm.py
+      MODULE/test_oci_rules: tests/integration/test_oci_rules.py
+  falco-operator/tests/integration/2404:
+    summary: falco machine charm integration tests on Ubuntu 24.04
+    working-dir: falco-operator/
+    backends:
+    - integration-test
+    - integration-test-juju4
+    systems: [ubuntu-24.04]
+    auto-discover: false
+    pytest-arguments-template: '-x --base {{ env.get("BASE", "ubuntu@24.04") }}'
+    environment:
+      BASE: ubuntu@24.04
+      MODULE/test_charm: tests/integration/test_charm.py
+      MODULE/test_oci_rules: tests/integration/test_oci_rules.py
+  falco-operator/tests/integration/2604:
+    summary: falco machine charm integration tests on Ubuntu 26.04
+    working-dir: falco-operator/
+    backends:
+    - integration-test
+    - integration-test-juju4
+    systems: [ubuntu-24.04]
+    auto-discover: false
+    pytest-arguments-template: '-x --base {{ env.get("BASE", "ubuntu@26.04") }}'
+    environment:
+      BASE: ubuntu@26.04
+      MODULE/test_charm: tests/integration/test_charm.py
+      MODULE/test_oci_rules: tests/integration/test_oci_rules.py
   falcosidekick-k8s-operator/tests/integration/:
     summary: falcosidekick k8s charm integration tests
     working-dir: falcosidekick-k8s-operator/
