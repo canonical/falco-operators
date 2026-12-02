@@ -20,6 +20,31 @@ TEMPLATE_DIR = "src/templates"
 NO_TLS_PORT = 2810  # Falcosidekick no TLS port (hardcoded)
 
 
+def metrics_scrape_port(tls_enabled: bool, listen_port: int) -> int:
+    """Return the plain-HTTP port used for metrics and health checks.
+
+    Args:
+        tls_enabled: Whether the workload's main listener serves HTTPS.
+        listen_port: The configured main workload listen port.
+
+    Returns:
+        The dedicated no-TLS port when TLS is enabled, otherwise the main port.
+    """
+    return NO_TLS_PORT if tls_enabled else listen_port
+
+
+def metrics_scrape_jobs(port: int) -> list[dict]:
+    """Build the Prometheus scrape job for the plain-HTTP metrics listener.
+
+    Args:
+        port: The plain-HTTP listener port.
+
+    Returns:
+        A scrape job targeting all units on the given port.
+    """
+    return [{"static_configs": [{"targets": [f"*:{port}"]}]}]
+
+
 class MissingLokiRelationError(Exception):
     """Exception raised when the Loki relation is missing."""
 
@@ -214,13 +239,11 @@ class Falcosidekick:
 
         # In TLS mode only the dedicated no-TLS listener serves plain HTTP
         # metrics/health. With ingress, the main listener itself is plain HTTP.
-        listen_port = (
-            NO_TLS_PORT if charm_state.tls_relation else charm_state.falcosidekick_listenport
+        listen_port = metrics_scrape_port(
+            charm_state.tls_relation, charm_state.falcosidekick_listenport
         )
         # Relation data must be refreshed even if the workload config is unchanged.
-        metrics_endpoint_provider.update_scrape_job_spec(
-            [{"static_configs": [{"targets": [f"*:{listen_port}"]}]}]
-        )
+        metrics_endpoint_provider.update_scrape_job_spec(metrics_scrape_jobs(listen_port))
 
         # Configure tls certificate idempotently
         cert_changed = tls_certificate_requirer.configure(container=self.container)
