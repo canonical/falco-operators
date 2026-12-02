@@ -36,7 +36,7 @@ exclude:
 - .venv
 - .*_cache
 integration-suites:
-  falco-operator/tests/integration/2204:
+  falco-operator/tests/integration/ubuntu-22.04:
     summary: falco machine charm integration tests on Ubuntu 22.04
     working-dir: falco-operator/
     backends:
@@ -49,7 +49,7 @@ integration-suites:
       BASE: ubuntu@22.04
       MODULE/test_charm: tests/integration/test_charm.py
       MODULE/test_oci_rules: tests/integration/test_oci_rules.py
-  falco-operator/tests/integration/2404:
+  falco-operator/tests/integration/ubuntu-24.04:
     summary: falco machine charm integration tests on Ubuntu 24.04
     working-dir: falco-operator/
     backends:
@@ -62,7 +62,7 @@ integration-suites:
       BASE: ubuntu@24.04
       MODULE/test_charm: tests/integration/test_charm.py
       MODULE/test_oci_rules: tests/integration/test_oci_rules.py
-  falco-operator/tests/integration/2604:
+  falco-operator/tests/integration/ubuntu-26.04:
     summary: falco machine charm integration tests on Ubuntu 26.04
     working-dir: falco-operator/
     backends:
