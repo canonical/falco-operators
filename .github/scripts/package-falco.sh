@@ -38,5 +38,5 @@ mkdir -p "$output_dir"
 tarball="$output_dir/falco-${FALCO_VERSION}-${ARCH}.tar.gz"
 (cd "$ARTIFACT_ROOT" && tar -czf "$tarball" -- *)
 tar -tzf "$tarball" | sort
-tar -tzf "$tarball" | grep -q '^usr/bin/falco$'
-tar -tzf "$tarball" | grep -q '^usr/bin/falcoctl$'
+tar -tzf "$tarball" | grep '^usr/bin/falco$' >/dev/null
+tar -tzf "$tarball" | grep '^usr/bin/falcoctl$' >/dev/null
