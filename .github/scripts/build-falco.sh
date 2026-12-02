@@ -5,6 +5,7 @@
 set -euo pipefail
 
 : "${FALCO_SOURCE:?FALCO_SOURCE is required}"
+: "${MODERN_BPF_SKEL_DIR:?MODERN_BPF_SKEL_DIR is required}"
 
 cd "$FALCO_SOURCE"
 mkdir -p build
@@ -12,14 +13,13 @@ cd build
 
 cmake \
     -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_CXX_COMPILER="$(command -v g++)" \
-    -DCMAKE_C_COMPILER="$(command -v gcc)" \
-    -DMODERN_CLANG_EXE="$(command -v clang-19)" \
     -DCMAKE_VERBOSE_MAKEFILE=On \
     -DUSE_BUNDLED_DEPS=On \
+    -DBUILD_DRIVER=Off \
+    "-DMODERN_BPF_SKEL_DIR=${MODERN_BPF_SKEL_DIR}" \
     ..
 
-make -j"$(nproc)" falco
+cmake --build . --target falco -j"$(nproc)"
 
 ls -lrh ./userspace/falco ./container_plugin-prefix/
 ./userspace/falco/falco --version
