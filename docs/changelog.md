@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Each revision is versioned by the date of the revision.
 
+## 2026-12-02
+
+### Fixed
+
+- Advertise Falcosidekick's configured HTTP port behind ingress and its dedicated port 2810 when TLS is enabled for metrics and health checks. Keep scrape jobs correct on late metrics relation joins, charm upgrades, and unchanged workload configuration.
+
 ## 2026-12-01
 
 ### Added

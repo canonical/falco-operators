@@ -23,6 +23,7 @@ from state import (
     RequireOneOfIngressOrCertificateRelationError,
 )
 from workload import (
+    NO_TLS_PORT,
     Falcosidekick,
     MissingLokiRelationError,
     WorkloadNotStartingError,
@@ -78,8 +79,16 @@ class FalcosidekickCharm(CharmBaseWithState):
         self.grafana_dashboard_provider = GrafanaDashboardProvider(
             self, relation_name=DASHBOARD_RELATION_NAME
         )
+        # The provider is recreated for every hook. Supply the actual job here
+        # so a late relation join or leader election cannot advertise port 80.
+        scrape_port = (
+            NO_TLS_PORT if self.tls_certificate_requirer.is_created() else self.config["port"]
+        )
         self.prometheus_metrics_endpoint_provider = MetricsEndpointProvider(
-            self, relation_name=METRICS_RELATION_NAME
+            self,
+            relation_name=METRICS_RELATION_NAME,
+            jobs=[{"static_configs": [{"targets": [f"*:{scrape_port}"]}]}],
+            refresh_event=[self.on.falcosidekick_pebble_ready, self.on.upgrade_charm],
         )
         self.logging_forwarder = LogForwarder(self, relation_name=LOGGING_RELATION_NAME)
 

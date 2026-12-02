@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import ops
+import pytest
 from ops import testing
 
 from charm import FalcosidekickCharm
@@ -153,7 +154,8 @@ class TestTemplate:
 class TestFalcosidekick:
     """Test Falcosidekick workload class."""
 
-    def test_configure_with_changes(self):
+    @pytest.mark.parametrize("tls_enabled, port", [(True, 2810), (False, 2801)])
+    def test_configure_with_changes(self, tls_enabled, port):
         """Test Falcosidekick configuration when configuration changes.
 
         Arrange: Set up mock charm with healthy container and changed config.
@@ -171,8 +173,8 @@ class TestFalcosidekick:
         with patch.object(FalcosidekickConfigFile, "install", return_value=True):
             falcosidekick = Falcosidekick(mock_charm)
             charm_state = CharmState(
-                tls_relation=True,
-                ingress_relation=False,
+                tls_relation=tls_enabled,
+                ingress_relation=not tls_enabled,
                 http_endpoint_config={"path": "/", "scheme": "https"},
                 falcosidekick_listenport=2801,
                 falcosidekick_loki_endpoint="/loki/api/v1/push",
@@ -194,13 +196,20 @@ class TestFalcosidekick:
 
             # Assert: Verify replan and restart were called
             mock_container.add_layer.assert_called_once()
+            assert mock_container.add_layer.call_args.args[1]["checks"]["health"]["http"] == {
+                "url": f"http://localhost:{port}/healthz"
+            }
+            mock_metrics_endpoint_provider.update_scrape_job_spec.assert_called_once_with(
+                [{"static_configs": [{"targets": [f"*:{port}"]}]}]
+            )
             mock_container.replan.assert_called_once()
             mock_container.restart.assert_called_once_with("falcosidekick")
             mock_http_output_provider.update_config.assert_called_once_with(
                 path="/", scheme="https"
             )
 
-    def test_configure_without_changes(self):
+    @pytest.mark.parametrize("tls_enabled, port", [(True, 2810), (False, 2801)])
+    def test_configure_without_changes(self, tls_enabled, port):
         """Test Falcosidekick configuration when configuration hasn't changed.
 
         Arrange: Set up mock charm with healthy container and unchanged config.
@@ -217,8 +226,8 @@ class TestFalcosidekick:
         with patch.object(FalcosidekickConfigFile, "install", return_value=False):
             falcosidekick = Falcosidekick(mock_charm)
             charm_state = CharmState(
-                tls_relation=True,
-                ingress_relation=False,
+                tls_relation=tls_enabled,
+                ingress_relation=not tls_enabled,
                 http_endpoint_config={"path": "/", "scheme": "https"},
                 falcosidekick_listenport=2801,
                 falcosidekick_loki_endpoint="/loki/api/v1/push",
@@ -241,6 +250,9 @@ class TestFalcosidekick:
             mock_container.add_layer.assert_not_called()
             mock_container.replan.assert_not_called()
             mock_container.restart.assert_not_called()
+            mock_metrics_endpoint_provider.update_scrape_job_spec.assert_called_once_with(
+                [{"static_configs": [{"targets": [f"*:{port}"]}]}]
+            )
             # But http output info should still be set
             mock_http_output_provider.update_config.assert_called_once_with(
                 path="/", scheme="https"
