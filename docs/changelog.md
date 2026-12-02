@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Each revision is versioned by the date of the revision.
 
+## 2026-12-01
+
+### Fixed
+
+- Build Falco's modern eBPF probe with Clang 19 to avoid verifier-limit failures observed with Clang 18 and 20 on Ubuntu 26.04's kernel 7.0.
+
 ## 2026-11-23
 
 ### Added
