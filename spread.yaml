@@ -41,7 +41,6 @@ integration-suites:
     working-dir: falco-operator/
     backends:
     - integration-test
-    - integration-test-juju4
     systems: [ubuntu-24.04]
     auto-discover: false
     pytest-arguments-template: '-x --base {{ env.get("BASE", "ubuntu@22.04") }}'
@@ -54,7 +53,6 @@ integration-suites:
     working-dir: falco-operator/
     backends:
     - integration-test
-    - integration-test-juju4
     systems: [ubuntu-24.04]
     auto-discover: false
     pytest-arguments-template: '-x --base {{ env.get("BASE", "ubuntu@24.04") }}'
