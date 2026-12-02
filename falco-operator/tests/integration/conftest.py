@@ -134,6 +134,20 @@ def deployment_fixture(
     if not units:
         raise RuntimeError(f"No {falco_app} units found after deployment")
     unit_names = list(units)
+
+    def falco_service_active(_: jubilant.Status) -> bool:
+        for unit_name in unit_names:
+            try:
+                result = juju.exec("systemctl is-active falco || true", unit=unit_name)
+            except (jubilant.CLIError, jubilant.TaskError):
+                return False
+            if result.stdout.strip() != "active":
+                return False
+        return True
+
+    logger.info("Waiting for the Falco service to become active on all units")
+    juju.wait(falco_service_active, timeout=juju.wait_timeout, error=jubilant.any_error)
+
     return Deployment(
         principal_app=principal_app,
         falco_app=falco_app,
