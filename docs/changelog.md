@@ -8,6 +8,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Each revision is versioned by the date of the revision.
 
+## 2026-12-03
+
+### Added
+
+- Poll Falco's `/healthz` endpoint during `update-status` and report the unit as `blocked` when Falco is running but not serving requests.
+- Check the `falcoctl-rules-follow.service` systemd unit when OCI rules are configured and report the unit as `blocked` if the follower is not running.
+- Emit `falcoctl` logs as JSON and ship a Loki alert rule for errors while following OCI rules, so fetch failures that do not stop the follower are visible in COS.
+- Add a Falco Grafana dashboard and Prometheus alerts for the `falco.service` and `falcoctl-rules-follow.service` systemd unit states.
+
 ## 2026-12-01
 
 ### Fixed

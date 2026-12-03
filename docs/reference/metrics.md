@@ -14,6 +14,23 @@ The Falco operator provides metrics through the `cos-agent` relation:
 
 Falco also ships a Prometheus alert rule for detecting when the scrape target disappears.
 
+The charm polls Falco's `/healthz` endpoint during `update-status` and reports the unit as
+`blocked` when Falco is running but not serving that endpoint. This catches hung processes that
+systemd still reports as active.
+
+The Falco Grafana dashboard shows the `falco.service` and `falcoctl-rules-follow.service` systemd
+unit states, the Falco metrics target, event rates by priority, and output queue drops. The
+systemd panels use the `node_exporter` `node_systemd_unit_state` metric collected by the COS
+agent. The charm also ships alerts for `falco.service` and `falcoctl-rules-follow.service` not
+being active for five minutes.
+
+`falcoctl` does not expose a Prometheus metrics or health endpoint. Its systemd unit state covers
+process availability, but it does not show whether the follower can fetch rules. The charm runs
+`falcoctl` with JSON logs and ships a Loki alert rule (`FalcoctlRulesFollowError`) for error log
+entries emitted while following OCI rules. This catches fetch and install failures that leave the
+follower process running. Use the Grafana `Explore` view with the Loki datasource, or
+`journalctl -u falcoctl-rules-follow`, to inspect the full error.
+
 ## Falcosidekick K8s operator
 
 The Falcosidekick K8s operator provides metrics through the `metrics-endpoint` relation:

@@ -614,6 +614,60 @@ class TestFalcoService:
         assert service.check_active() is False
         mock_systemd.service_running.assert_called_once_with(FALCO_SERVICE_NAME)
 
+    @patch("service.urllib.request.urlopen")
+    def test_check_healthy_ok(self, mock_urlopen):
+        """Test check_healthy when Falco's webserver is healthy."""
+        mock_response = MagicMock()
+        mock_response.status = 200
+        mock_response.__enter__.return_value = mock_response
+        mock_urlopen.return_value = mock_response
+
+        mock_config = MagicMock()
+        mock_service_file = MagicMock()
+        mock_proxy_env_file = MagicMock()
+        mock_service_file.service_name = FALCO_SERVICE_NAME
+        mock_custom_setting = MagicMock()
+
+        service = FalcoService(
+            mock_config, mock_service_file, mock_proxy_env_file, mock_custom_setting
+        )
+        assert service.check_healthy() is True
+        mock_urlopen.assert_called_once_with("http://127.0.0.1:8765/healthz", timeout=5)
+
+    @patch("service.urllib.request.urlopen")
+    def test_check_healthy_unreachable(self, mock_urlopen):
+        """Test check_healthy when Falco's webserver is unreachable."""
+        mock_urlopen.side_effect = OSError("connection refused")
+
+        mock_config = MagicMock()
+        mock_service_file = MagicMock()
+        mock_proxy_env_file = MagicMock()
+        mock_service_file.service_name = FALCO_SERVICE_NAME
+        mock_custom_setting = MagicMock()
+
+        service = FalcoService(
+            mock_config, mock_service_file, mock_proxy_env_file, mock_custom_setting
+        )
+        assert service.check_healthy() is False
+
+    @patch("service.systemd")
+    def test_check_falcoctl_active(self, mock_systemd):
+        """Test check_falcoctl_active delegates to the OCI rules manager."""
+        mock_systemd.service_running.return_value = True
+
+        mock_config = MagicMock()
+        mock_service_file = MagicMock()
+        mock_proxy_env_file = MagicMock()
+        mock_service_file.service_name = FALCO_SERVICE_NAME
+        mock_custom_setting = MagicMock()
+        mock_custom_setting.oci_rules.check_active.return_value = True
+
+        service = FalcoService(
+            mock_config, mock_service_file, mock_proxy_env_file, mock_custom_setting
+        )
+        assert service.check_falcoctl_active() is True
+        mock_custom_setting.oci_rules.check_active.assert_called_once()
+
 
 class TestUtilityFunctions:
     """Test utility functions in service module."""

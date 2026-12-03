@@ -9,6 +9,7 @@ import os
 import shutil
 import subprocess
 import time
+import urllib.request
 from pathlib import Path
 from typing import Optional
 
@@ -45,6 +46,8 @@ CLONE_OUTPUT_DIR = Path.home() / "custom-falco-config-repository"
 
 FALCO_SERVICE_NAME = "falco"
 FALCOCTL_FOLLOW_SERVICE_NAME = "falcoctl-rules-follow"
+FALCO_WEBSERVER_PORT = 8765
+FALCO_HEALTHZ_PATH = "/healthz"
 OCI_RULES_STARTUP_TIMEOUT = 60
 
 TEMPLATE_DIR = "src/templates"
@@ -389,6 +392,10 @@ class FalcoOciRules:
     def is_configured(self) -> bool:
         """Return whether the OCI rules source has been configured."""
         return self.service_file.exists() or self.config_file.exists()
+
+    def check_active(self) -> bool:
+        """Check if the falcoctl rules follower service is active."""
+        return systemd.service_running(self.service_name)
 
     def has_oci_state(self) -> bool:
         """Return whether any OCI rules state or the follow service is present.
@@ -844,6 +851,20 @@ class FalcoService:
     def check_active(self) -> bool:
         """Check if the Falco service is active."""
         return systemd.service_running(self.service_file.service_name)
+
+    def check_healthy(self) -> bool:
+        """Check if Falco's webserver health endpoint responds successfully."""
+        url = f"http://127.0.0.1:{FALCO_WEBSERVER_PORT}{FALCO_HEALTHZ_PATH}"
+        try:
+            with urllib.request.urlopen(url, timeout=5) as response:  # noqa: S310
+                return response.status == 200
+        except OSError as e:
+            logger.debug("Falco health check failed: %s", e)
+            return False
+
+    def check_falcoctl_active(self) -> bool:
+        """Check if the falcoctl rules follower service is active."""
+        return self.custom_setting.oci_rules.check_active()
 
 
 def _pull_falco_rule_files(destination: str) -> None:
