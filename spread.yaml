@@ -38,50 +38,47 @@ exclude:
 integration-suites:
   falco-operator/tests/integration/ubuntu-22.04:
     summary: falco deployment tests on Ubuntu 22.04
-    working-dir: falco-operator/
-    backends:
-    - integration-test
-    systems: [ubuntu-24.04]
+    working-dir: &falco-working-dir falco-operator/
+    backends: &falco-backends [integration-test]
+    systems: &falco-systems [ubuntu-24.04]
     auto-discover: false
-    pytest-arguments-template: '-x --base {{ env.get("BASE", "ubuntu@22.04") }}'
-    environment:
+    pytest-arguments-template: &falco-pytest-args '-x --base {{ env.get("BASE", "ubuntu@24.04") }}'
+    environment: &falco-env
       BASE: ubuntu@22.04
-      MODULE/test_charm: tests/integration/test_charm.py
+      MODULE/test_charm: &falco-test-charm tests/integration/test_charm.py
   falco-operator/tests/integration/ubuntu-24.04:
     summary: falco deployment and OCI rule tests on Ubuntu 24.04
-    working-dir: falco-operator/
-    backends:
-    - integration-test
-    systems: [ubuntu-24.04]
+    working-dir: *falco-working-dir
+    backends: *falco-backends
+    systems: *falco-systems
     auto-discover: false
-    pytest-arguments-template: '-x --base {{ env.get("BASE", "ubuntu@24.04") }}'
+    pytest-arguments-template: *falco-pytest-args
     environment:
+      <<: *falco-env
       BASE: ubuntu@24.04
-      MODULE/test_charm: tests/integration/test_charm.py
-      MODULE/test_oci_rules: tests/integration/test_oci_rules.py
+      MODULE/test_oci_rules: &falco-test-oci tests/integration/test_oci_rules.py
   falco-operator/tests/integration/ubuntu-26.04:
     summary: falco deployment tests on Ubuntu 26.04
-    working-dir: falco-operator/
-    backends:
-    - integration-test
-    systems: [ubuntu-24.04]
+    working-dir: *falco-working-dir
+    backends: *falco-backends
+    systems: *falco-systems
     auto-discover: false
-    pytest-arguments-template: '-x --base {{ env.get("BASE", "ubuntu@26.04") }}'
+    pytest-arguments-template: *falco-pytest-args
     environment:
+      <<: *falco-env
       BASE: ubuntu@26.04
-      MODULE/test_charm: tests/integration/test_charm.py
   falco-operator/tests/integration/ubuntu-26.04-juju4:
     summary: falco deployment and OCI rule tests on Ubuntu 26.04 with Juju 4.1
-    working-dir: falco-operator/
+    working-dir: *falco-working-dir
     backends:
     - integration-test-juju4
-    systems: [ubuntu-24.04]
+    systems: *falco-systems
     auto-discover: false
-    pytest-arguments-template: '-x --base {{ env.get("BASE", "ubuntu@26.04") }}'
+    pytest-arguments-template: *falco-pytest-args
     environment:
+      <<: *falco-env
       BASE: ubuntu@26.04
-      MODULE/test_charm: tests/integration/test_charm.py
-      MODULE/test_oci_rules: tests/integration/test_oci_rules.py
+      MODULE/test_oci_rules: *falco-test-oci
   falcosidekick-k8s-operator/tests/integration/:
     summary: falcosidekick k8s charm integration tests
     working-dir: falcosidekick-k8s-operator/
