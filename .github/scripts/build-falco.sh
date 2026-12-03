@@ -5,6 +5,11 @@
 # Build userspace on Jammy for glibc 2.35 compatibility. Do not build the
 # driver here: the modern BPF skeleton header is produced separately by
 # build-falco-skeleton.sh on a current Ubuntu userspace.
+#
+# Upstream references:
+# - https://falco.org/docs/install-operate/source/
+# - https://github.com/falcosecurity/falco/blob/master/.github/workflows/reusable_build_packages.yaml
+# - https://github.com/falcosecurity/libs/tree/master/driver/modern_bpf
 
 set -euo pipefail
 

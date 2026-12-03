@@ -6,6 +6,11 @@
 # userspace. Jammy's packaged bpftool 5.15 cannot generate this skeleton, so
 # build-falco.sh on Jammy consumes the generated bpf_probe.skel.h header. The
 # skeleton is architecture-specific but portable across the supported bases.
+#
+# Upstream references:
+# - https://falco.org/docs/install-operate/source/
+# - https://github.com/falcosecurity/falco/blob/master/.github/workflows/reusable_build_packages.yaml
+# - https://github.com/falcosecurity/libs/tree/master/driver/modern_bpf
 
 set -euo pipefail
 
