@@ -98,6 +98,7 @@ def _falco_service_diagnostics(juju: jubilant.Juju, unit_names: list[str]) -> st
     diagnostics = []
     commands = (
         "uname -a",
+        "free -h",
         "systemctl is-active falco || true",
         "systemctl show falco -p ActiveState -p SubState -p Result -p ExecMainStatus || true",
         "systemctl status falco --no-pager -l | head -40 || true",
