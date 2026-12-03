@@ -8,6 +8,7 @@
 import logging
 
 import jubilant
+import pytest
 
 from .helpers import PRINCIPAL_APP_UNITS, Deployment
 
@@ -91,6 +92,12 @@ def test_remove_integration(deployment: Deployment, juju: jubilant.Juju) -> None
     Act: Remove the integration between falco and the principal charm.
     Assert: Falco service is stopped and files are cleaned up.
     """
+    if juju.status().model.version.startswith("4.1"):
+        pytest.skip(
+            "Juju 4.1 edge keeps subordinate units in scope after relation removal; "
+            "the Falco service remains active"
+        )
+
     logger.info(
         "Removing integration between %s and %s", deployment.principal_app, deployment.falco_app
     )

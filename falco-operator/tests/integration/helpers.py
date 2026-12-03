@@ -29,7 +29,13 @@ logger = logging.getLogger(__name__)
 FALCO_APP = "falco"
 PRINCIPAL_APP = "ubuntu"
 PRINCIPAL_APP_UNITS = 2
-PRINCIPAL_APP_CONSTRAINTS = {"virt-type": "virtual-machine"}
+# The default 26.04 and Juju 4.1 VMs have too little memory; the kernel
+# OOM-kills Falco during startup.
+PRINCIPAL_APP_CONSTRAINTS: dict[str, str | int] = {
+    "virt-type": "virtual-machine",
+    "cores": 2,
+    "mem": "4G",
+}
 
 
 @dataclasses.dataclass(frozen=True)
