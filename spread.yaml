@@ -39,8 +39,10 @@ integration-suites:
   falco-operator/tests/integration/ubuntu-22.04: &falco-deployment
     summary: falco deployment tests on Ubuntu 22.04
     working-dir: falco-operator/
-    backends: &falco-backends [integration-test]
-    systems: &falco-systems [ubuntu-24.04]
+    backends: &falco-backends
+    - integration-test
+    systems: &falco-systems
+    - ubuntu-24.04
     auto-discover: false
     pytest-arguments-template: &falco-pytest-args '-x --base {{ env.get("BASE", "ubuntu@24.04") }}'
     environment: &falco-env
@@ -62,7 +64,8 @@ integration-suites:
   falco-operator/tests/integration/ubuntu-24.04-juju4:
     <<: *falco-deployment
     summary: falco deployment and OCI rule tests on Ubuntu 24.04 with Juju 4.1
-    backends: [integration-test-juju4]
+    backends:
+    - integration-test-juju4
     environment:
       <<: *falco-env
       BASE: ubuntu@24.04
