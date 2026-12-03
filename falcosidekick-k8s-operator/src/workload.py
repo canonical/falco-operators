@@ -194,7 +194,9 @@ class Falcosidekick:
         except ops.pebble.ConnectionError as connect_error:
             logger.error("Not able to read the healthcheck plan")
             logger.exception(connect_error)
-            return False
+            raise WorkloadNotStartingError(
+                "Failed to read the healthcheck plan"
+            ) from connect_error
 
         if current_check is not None and current_check.http == desired_http:
             logger.debug("Healthcheck layer already up to date")
@@ -206,7 +208,9 @@ class Falcosidekick:
         except ops.pebble.ConnectionError as connect_error:
             logger.error("Not able to add Healthcheck layer")
             logger.exception(connect_error)
-            return False
+            raise WorkloadNotStartingError(
+                "Failed to add the healthcheck layer"
+            ) from connect_error
         return True
 
     def _stop_all(self) -> None:
