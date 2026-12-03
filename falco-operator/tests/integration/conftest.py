@@ -161,7 +161,9 @@ def deployment_fixture(
 
     logger.info("Integrating %s with %s", principal_app, falco_app)
     try:
-        juju.integrate(principal_app, falco_app)
+        # Juju 4 does not reliably prefer explicit endpoints over the implicit
+        # juju-info endpoint, so name both sides of the subordinate relation.
+        juju.integrate(f"{principal_app}:juju-info", f"{falco_app}:general-info")
     except jubilant.CLIError as exc:
         if "already" not in str(exc).lower():
             raise
