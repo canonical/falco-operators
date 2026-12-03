@@ -30,6 +30,7 @@ from .helpers import (
     _gateway,
     _install_ca,
     _rules_dir,
+    _wait_for_falco_service,
     _wait_for_rule,
     _write_rules_file,
 )
@@ -90,48 +91,6 @@ def juju_fixture(request: pytest.FixtureRequest) -> Generator[jubilant.Juju, Non
         yield juju
         show_debug_log(juju)
         return
-
-
-def _falco_service_diagnostics(juju: jubilant.Juju, unit_names: list[str]) -> str:
-    """Collect Falco service state and journal output from each unit."""
-    diagnostics = []
-    commands = (
-        "uname -a",
-        "free -h",
-        "systemctl is-active falco || true",
-        "systemctl show falco -p ActiveState -p SubState -p Result -p ExecMainStatus || true",
-        "systemctl status falco --no-pager -l | head -40 || true",
-        "journalctl -u falco --no-pager -n 80 -o cat || true",
-    )
-    for unit_name in unit_names:
-        for command in commands:
-            try:
-                output = juju.exec(command, unit=unit_name).stdout
-            except (jubilant.CLIError, jubilant.TaskError) as error:
-                output = f"<failed: {error}>"
-            diagnostics.append(f"--- {unit_name}: {command} ---\n{output}")
-    return "\n".join(diagnostics)
-
-
-def _wait_for_falco_service(juju: jubilant.Juju, unit_names: list[str]) -> None:
-    """Wait for the Falco systemd service to be active on every unit."""
-
-    def falco_service_active(_: jubilant.Status) -> bool:
-        for unit_name in unit_names:
-            try:
-                result = juju.exec("systemctl is-active falco || true", unit=unit_name)
-            except (jubilant.CLIError, jubilant.TaskError):
-                return False
-            if result.stdout.strip() != "active":
-                return False
-        return True
-
-    logger.info("Waiting for the Falco service to become active on all units")
-    try:
-        juju.wait(falco_service_active, timeout=juju.wait_timeout, error=jubilant.any_error)
-    except TimeoutError as exc:
-        diagnostics = _falco_service_diagnostics(juju, unit_names)
-        raise RuntimeError(f"Falco service did not become active:\n{diagnostics}") from exc
 
 
 @pytest.fixture(scope="module", name="deployment")
