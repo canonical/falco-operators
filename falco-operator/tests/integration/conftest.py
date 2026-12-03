@@ -56,9 +56,7 @@ def charm_fixture(charm_paths, base: str):
 
 
 @pytest.fixture(scope="session", name="juju")
-def juju_fixture(
-    request: pytest.FixtureRequest, base: str
-) -> Generator[jubilant.Juju, None, None]:
+def juju_fixture(request: pytest.FixtureRequest) -> Generator[jubilant.Juju, None, None]:
     """Pytest fixture that wraps :meth:`jubilant.with_model`."""
 
     def show_debug_log(juju: jubilant.Juju):
