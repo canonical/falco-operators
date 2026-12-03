@@ -30,6 +30,10 @@ def pytest_addoption(parser):
     parser.addoption(
         "--base",
         action="store",
-        default="ubuntu@24.04",
-        help="Ubuntu base to deploy the charm on",
+        choices=("ubuntu@22.04", "ubuntu@24.04", "ubuntu@26.04"),
+        default=None,
+        help=(
+            "Ubuntu base to test (defaults to ubuntu@24.04 for temporary models; "
+            "required with --use-existing or --model)"
+        ),
     )

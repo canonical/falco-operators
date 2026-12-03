@@ -30,6 +30,7 @@ from .helpers import (
     _gateway,
     _install_ca,
     _rules_dir,
+    _wait_for_falco_service,
     _wait_for_rule,
     _write_rules_file,
 )
@@ -37,10 +38,22 @@ from .helpers import (
 logger = logging.getLogger(__name__)
 
 
+@pytest.fixture(scope="session", name="base")
+def base_fixture(request: pytest.FixtureRequest) -> str:
+    """Return the workload base, requiring an explicit choice for reused models."""
+    selected = request.config.getoption("--base")
+    if selected:
+        return selected
+    if request.config.getoption("--use-existing") or request.config.getoption("--model"):
+        raise pytest.UsageError("Select --base when reusing an existing model")
+    return "ubuntu@24.04"
+
+
 @pytest.fixture(scope="module", name="charm")
-def charm_fixture(charm_paths):
+def charm_fixture(charm_paths, base: str):
     """Get the falco charm path from built artifacts."""
-    return charm_paths["falco"].path
+    paths = charm_paths["falco"]
+    return paths.path if paths.bases == [None] else paths[base]
 
 
 @pytest.fixture(scope="session", name="juju")
@@ -84,7 +97,7 @@ def juju_fixture(request: pytest.FixtureRequest) -> Generator[jubilant.Juju, Non
 def deployment_fixture(
     juju: jubilant.Juju,
     charm: str,
-    pytestconfig: pytest.Config,
+    base: str,
 ) -> Deployment:
     """Deploy the shared test topology used by the integration tests."""
     principal_app = PRINCIPAL_APP
@@ -96,17 +109,20 @@ def deployment_fixture(
             "ubuntu",
             app=principal_app,
             num_units=PRINCIPAL_APP_UNITS,
-            base=pytestconfig.getoption("--base"),
+            base=base,
+            channel="latest/edge" if base == "ubuntu@26.04" else "latest/stable",
             constraints=PRINCIPAL_APP_CONSTRAINTS,
         )
 
     if falco_app not in current.apps:
         logger.info("Deploying %s", falco_app)
-        juju.deploy(charm, app=falco_app)
+        juju.deploy(charm, app=falco_app, base=base)
 
     logger.info("Integrating %s with %s", principal_app, falco_app)
     try:
-        juju.integrate(principal_app, falco_app)
+        # Juju 4 does not reliably prefer explicit endpoints over the implicit
+        # juju-info endpoint, so name both sides of the subordinate relation.
+        juju.integrate(f"{principal_app}:juju-info", f"{falco_app}:general-info")
     except jubilant.CLIError as exc:
         if "already" not in str(exc).lower():
             raise
@@ -120,6 +136,9 @@ def deployment_fixture(
     if not units:
         raise RuntimeError(f"No {falco_app} units found after deployment")
     unit_names = list(units)
+
+    _wait_for_falco_service(juju, unit_names)
+
     return Deployment(
         principal_app=principal_app,
         falco_app=falco_app,
