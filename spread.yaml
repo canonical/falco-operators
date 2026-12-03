@@ -67,8 +67,8 @@ integration-suites:
     environment:
       <<: *falco-env
       BASE: ubuntu@26.04
-  falco-operator/tests/integration/ubuntu-26.04-juju4:
-    summary: falco deployment and OCI rule tests on Ubuntu 26.04 with Juju 4.1
+  falco-operator/tests/integration/ubuntu-24.04-juju4:
+    summary: falco deployment and OCI rule tests on Ubuntu 24.04 with Juju 4.1
     working-dir: *falco-working-dir
     backends:
     - integration-test-juju4
@@ -77,7 +77,7 @@ integration-suites:
     pytest-arguments-template: *falco-pytest-args
     environment:
       <<: *falco-env
-      BASE: ubuntu@26.04
+      BASE: ubuntu@24.04
       MODULE/test_oci_rules: *falco-test-oci
   falcosidekick-k8s-operator/tests/integration/:
     summary: falcosidekick k8s charm integration tests

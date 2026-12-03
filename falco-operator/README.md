@@ -13,7 +13,7 @@ that machine's Ubuntu release.
 
 Integration tests run deployment and service checks on all three bases under
 Juju 3.6, with authenticated OCI rule fetching and updates on Ubuntu 24.04 LTS.
-Juju 4.1 coverage runs on Ubuntu 26.04 LTS. Use `--base ubuntu@22.04`,
+Juju 4.1 coverage runs on Ubuntu 24.04 LTS. Use `--base ubuntu@22.04`,
 `--base ubuntu@24.04`, or `--base ubuntu@26.04` to select a base.
 
 ## Release

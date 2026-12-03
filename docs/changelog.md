@@ -12,7 +12,7 @@ Each revision is versioned by the date of the revision.
 
 ### Added
 
-- Add Ubuntu 22.04 LTS and Ubuntu 26.04 LTS AMD64 builds of the Falco machine charm alongside Ubuntu 24.04 LTS. Integration tests cover deployment on all three bases with Juju 3.6, authenticated OCI rule fetching and updates on Ubuntu 24.04 LTS, and Juju 4.1 on Ubuntu 26.04 LTS. The portable Falco binary artifact uses a prebuilt BPF skeleton so the same release runs across all supported bases.
+- Add Ubuntu 22.04 LTS and Ubuntu 26.04 LTS AMD64 builds of the Falco machine charm alongside Ubuntu 24.04 LTS. Integration tests cover deployment on all three bases with Juju 3.6, authenticated OCI rule fetching and updates on Ubuntu 24.04 LTS, and Juju 4.1 on Ubuntu 24.04 LTS. The portable Falco binary artifact uses a prebuilt BPF skeleton so the same release runs across all supported bases.
 
 ### Fixed
 
