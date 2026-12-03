@@ -173,6 +173,9 @@ class TlsCertificateRequirer:
         container.push(
             path=path,
             source=source,
+            user="_daemon_",
+            group="_daemon_",
+            permissions=0o600 if path == KEY else 0o644,
         )
         logger.info("Pushed file to workload at %s", path)
 
