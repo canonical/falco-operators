@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # Copyright 2026 Canonical Ltd.
 # See LICENSE file for licensing details.
+#
+# Build only the architecture-specific modern BPF skeleton on a current Ubuntu
+# userspace. Jammy's packaged bpftool 5.15 cannot generate this skeleton, so
+# build-falco.sh on Jammy consumes the generated bpf_probe.skel.h header. The
+# skeleton is architecture-specific but portable across the supported bases.
 
 set -euo pipefail
 

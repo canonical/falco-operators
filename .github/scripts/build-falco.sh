@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Copyright 2026 Canonical Ltd.
 # See LICENSE file for licensing details.
+#
+# Build userspace on Jammy for glibc 2.35 compatibility. Do not build the
+# driver here: the modern BPF skeleton header is produced separately by
+# build-falco-skeleton.sh on a current Ubuntu userspace.
 
 set -euo pipefail
 
