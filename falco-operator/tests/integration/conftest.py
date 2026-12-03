@@ -39,8 +39,13 @@ logger = logging.getLogger(__name__)
 
 @pytest.fixture(scope="session", name="base")
 def base_fixture(request: pytest.FixtureRequest) -> str:
-    """Return the workload base selected for this spread job."""
-    return request.config.getoption("--base")
+    """Return the workload base, requiring an explicit choice for reused models."""
+    selected = request.config.getoption("--base")
+    if selected:
+        return selected
+    if request.config.getoption("--use-existing") or request.config.getoption("--model"):
+        raise pytest.UsageError("Select --base when reusing an existing model")
+    return "ubuntu@24.04"
 
 
 @pytest.fixture(scope="module", name="charm")
@@ -67,10 +72,6 @@ def juju_fixture(
             print(log, end="")
 
     use_existing = request.config.getoption("--use-existing", default=False)
-    if (use_existing or request.config.getoption("--model")) and not request.config.getoption(
-        "--base"
-    ):
-        raise pytest.UsageError("Select --base when reusing an existing model")
     if use_existing:
         juju = jubilant.Juju()
         yield juju

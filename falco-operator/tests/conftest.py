@@ -31,6 +31,9 @@ def pytest_addoption(parser):
         "--base",
         action="store",
         choices=("ubuntu@22.04", "ubuntu@24.04", "ubuntu@26.04"),
-        default="ubuntu@24.04",
-        help="Ubuntu base to test (each spread job selects its base explicitly)",
+        default=None,
+        help=(
+            "Ubuntu base to test (defaults to ubuntu@24.04 for temporary models; "
+            "required with --use-existing or --model)"
+        ),
     )
