@@ -11,3 +11,19 @@ groups:
     annotations:
       summary: Prometheus target missing (instance {{ $labels.instance }})
       description: "Falco target has disappeared. An exporter might be crashed.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+  - alert: FalcoServiceDown
+    expr: max by (instance) (node_systemd_unit_state{name="falco.service", state="active"}) == 0
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: Falco service is not active (instance {{ $labels.instance }})
+      description: "The falco.service systemd unit has not been active for 5 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+  - alert: FalcoctlRulesFollowDown
+    expr: max by (instance) (node_systemd_unit_state{name="falcoctl-rules-follow.service", state="active"}) == 0
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: falcoctl rules follower is not active (instance {{ $labels.instance }})
+      description: "The falcoctl-rules-follow.service systemd unit has not been active for 5 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

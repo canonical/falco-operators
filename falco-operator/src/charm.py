@@ -14,6 +14,7 @@ from pfe.interfaces.falcosidekick_http_endpoint import HttpEndpointRequirer
 
 from config import ConflictingRulesSourceError, InvalidCharmConfigError
 from service import (
+    FALCO_WEBSERVER_PORT,
     FalcoConfigFile,
     FalcoConfigurationError,
     FalcoCustomSetting,
@@ -27,7 +28,6 @@ from state import CharmBaseWithState, CharmState
 
 logger = logging.getLogger(__name__)
 
-METRICS_PORT = 8765
 HTTP_ENDPOINT_RELATION_NAME = "http-endpoint"
 
 
@@ -51,7 +51,7 @@ class Falco(CharmBaseWithState):
         self._cos_agent = COSAgentProvider(
             self,
             metrics_endpoints=[
-                {"path": "/metrics", "port": METRICS_PORT},
+                {"path": "/metrics", "port": FALCO_WEBSERVER_PORT},
             ],
         )
 
@@ -120,7 +120,16 @@ class Falco(CharmBaseWithState):
             return
 
         if not self.falco_service.check_active():
-            raise RuntimeError("Falco service is not running")
+            self.unit.status = ops.BlockedStatus("Falco service is not running")
+            return
+
+        if not self.falco_service.check_healthy():
+            self.unit.status = ops.BlockedStatus("Falco is not responding on /healthz")
+            return
+
+        if self.state.custom_rules and not self.falco_service.check_falcoctl_active():
+            self.unit.status = ops.BlockedStatus("falcoctl rules follower is not running")
+            return
 
         self.unit.status = ops.ActiveStatus()
 
