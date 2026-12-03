@@ -3,9 +3,17 @@
 # See LICENSE file for licensing details.
 #
 # Build only the architecture-specific modern BPF skeleton on a current Ubuntu
-# userspace. Jammy's packaged bpftool 5.15 cannot generate this skeleton, so
-# build-falco.sh on Jammy consumes the generated bpf_probe.skel.h header. The
-# skeleton is architecture-specific but portable across the supported bases.
+# userspace, then let build-falco.sh link userspace on Jammy.
+#
+# This split is necessary because:
+# - Jammy's bpftool 5.15 cannot generate this skeleton. It fails with
+#   "map 'custom_sys_exit_calls': should be map-in-map" and
+#   "Operation not supported", so the skeleton needs Noble's newer clang/bpftool.
+# - The final binary must be linked on Jammy, the oldest supported base, to keep
+#   its maximum requirements at GLIBC_2.35 and GLIBCXX_3.4.30. A Noble-linked
+#   binary requires GLIBC_2.38 and GLIBCXX_3.4.32, which Ubuntu 22.04 cannot load.
+# - The generated skeleton header is architecture-specific, not glibc-specific,
+#   so it is portable from the Noble builder to the Jammy userspace build.
 #
 # Upstream references:
 # - https://falco.org/docs/install-operate/source/

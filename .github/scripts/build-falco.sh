@@ -2,9 +2,14 @@
 # Copyright 2026 Canonical Ltd.
 # See LICENSE file for licensing details.
 #
-# Build userspace on Jammy for glibc 2.35 compatibility. Do not build the
-# driver here: the modern BPF skeleton header is produced separately by
-# build-falco-skeleton.sh on a current Ubuntu userspace.
+# Build userspace on Jammy, the oldest supported base, so the binary requires at
+# most GLIBC_2.35 and GLIBCXX_3.4.30. Linking the same code on Noble would
+# require GLIBC_2.38 and GLIBCXX_3.4.32, which Ubuntu 22.04 cannot load.
+#
+# Do not build the driver here. Jammy's bpftool 5.15 cannot generate the modern
+# BPF skeleton ("map 'custom_sys_exit_calls': should be map-in-map" /
+# "Operation not supported"). BUILD_DRIVER=Off and MODERN_BPF_SKEL_DIR consume
+# the header generated separately by build-falco-skeleton.sh on Noble.
 #
 # Upstream references:
 # - https://falco.org/docs/install-operate/source/
