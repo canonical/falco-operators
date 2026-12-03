@@ -7,7 +7,6 @@
 
 import logging
 import shlex
-import time
 import uuid
 from pathlib import Path
 
@@ -30,27 +29,16 @@ logger = logging.getLogger(__name__)
 
 def _wait_for_rule_event(juju: jubilant.Juju, unit: str, marker: str) -> None:
     """Verify the installed rule captures a process, not just that Falco started."""
-    deadline = time.monotonic() + juju.wait_timeout
-    last_output = ""
-    while time.monotonic() < deadline:
-        try:
-            result = juju.exec(
-                "/usr/bin/true; journalctl -u falco --since '1 minute ago' --no-pager -o cat "
-                f"--grep={shlex.quote(marker)} || true",
-                unit=unit,
-            )
-        except (jubilant.CLIError, jubilant.TaskError) as error:
-            last_output = str(error)
-        else:
-            if marker in result.stdout:
-                return
-            last_output = result.stdout
-        time.sleep(10)
 
-    raise AssertionError(
-        f"Rule marker {marker!r} was not observed on {unit} within "
-        f"{juju.wait_timeout} seconds. Last falco journal output:\n{last_output}"
-    )
+    def event_received(_: jubilant.Status) -> bool:
+        result = juju.exec(
+            "/usr/bin/true; journalctl -u falco --since '1 minute ago' --no-pager -o cat "
+            f"--grep={shlex.quote(marker)} || true",
+            unit=unit,
+        )
+        return marker in result.stdout
+
+    juju.wait(event_received, timeout=juju.wait_timeout, error=jubilant.any_error)
 
 
 def test_wrong_credentials_are_rejected(
