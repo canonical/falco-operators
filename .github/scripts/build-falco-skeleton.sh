@@ -5,6 +5,14 @@
 # Build only the architecture-specific modern BPF skeleton on a current Ubuntu
 # userspace, then let build-falco.sh link userspace on Jammy.
 #
+# What the skeleton is:
+# Falco's modern BPF driver is compiled from its *.bpf.c programs into a BPF
+# object, then `bpftool gen skeleton` turns that object into a C header
+# (bpf_probe.skel.h). The header embeds the BPF bytecode and map definitions and
+# exposes libbpf-generated open/load/attach and map-access functions. Falco's
+# userspace binary includes this header to load and interact with the probe.
+# The skeleton is build output, not a daemon, service, or shell.
+#
 # This split is necessary because:
 # - Jammy's bpftool 5.15 cannot generate this skeleton. It fails with
 #   "map 'custom_sys_exit_calls': should be map-in-map" and
