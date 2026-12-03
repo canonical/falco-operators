@@ -17,7 +17,7 @@ Each revision is versioned by the date of the revision.
 ### Changed
 
 - Run the Falcosidekick rock and its workload service as a non-root user, with private TLS keys readable only by that user.
-- Move the Falcosidekick Kubernetes charm and workload rock to an Ubuntu 26.04 base, with one AMD64 build of each and TLS and ingress integration coverage.
+- Move the Falcosidekick Kubernetes charm and workload rock to an Ubuntu 26.04 LTS base, with one AMD64 build of each and TLS and ingress integration coverage.
 
 ### Fixed
 
