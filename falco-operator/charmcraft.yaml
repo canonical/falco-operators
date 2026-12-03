@@ -37,7 +37,6 @@ parts:
     plugin: uv
     build-packages:
       - git
-      - python3
       - python3-venv
     build-snaps:
       - astral-uv
