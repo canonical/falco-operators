@@ -153,20 +153,18 @@ class TestTemplate:
         mock_container.push.assert_called_once()
 
 
-class TestMetricsScrape:
-    """Test shared metrics scrape configuration."""
+@pytest.mark.parametrize(
+    ("tls_enabled", "listen_port", "expected_port"),
+    [(False, 2801, 2801), (False, 8080, 8080), (True, 2801, 2810), (True, 8080, 2810)],
+)
+def test_metrics_scrape_port(tls_enabled, listen_port, expected_port):
+    """Use the main port for HTTP and the dedicated no-TLS port for HTTPS."""
+    assert metrics_scrape_port(tls_enabled, listen_port) == expected_port
 
-    @pytest.mark.parametrize(
-        ("tls_enabled", "listen_port", "expected_port"),
-        [(False, 2801, 2801), (False, 8080, 8080), (True, 2801, 2810), (True, 8080, 2810)],
-    )
-    def test_metrics_scrape_port(self, tls_enabled, listen_port, expected_port):
-        """Use the main port for HTTP and the dedicated no-TLS port for HTTPS."""
-        assert metrics_scrape_port(tls_enabled, listen_port) == expected_port
 
-    def test_metrics_scrape_jobs(self):
-        """Build the same scrape job shape used by both provider entry points."""
-        assert metrics_scrape_jobs(2810) == [{"static_configs": [{"targets": ["*:2810"]}]}]
+def test_metrics_scrape_jobs():
+    """Build the same scrape job shape used by both provider entry points."""
+    assert metrics_scrape_jobs(2810) == [{"static_configs": [{"targets": ["*:2810"]}]}]
 
 
 class TestFalcosidekick:
