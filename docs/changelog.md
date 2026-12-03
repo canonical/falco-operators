@@ -12,7 +12,7 @@ Each revision is versioned by the date of the revision.
 
 ### Fixed
 
-- Advertise Falcosidekick's configured HTTP port behind ingress and its dedicated port 2810 when TLS is enabled for metrics and health checks. Keep scrape jobs correct on late metrics relation joins, charm upgrades, and unchanged workload configuration.
+- Advertise Falcosidekick's configured HTTP port behind ingress and its dedicated port 2810 when TLS is enabled for metrics and health checks. Keep scrape jobs correct on late metrics relation joins, charm upgrades, and unchanged workload configuration. Apply the charm-managed health check on upgrade even when the workload configuration and certificate are unchanged, and remove the rock's static port-2801 check so it cannot restart the workload under TLS.
 
 ## 2026-12-01
 

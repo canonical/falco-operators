@@ -14,9 +14,10 @@ from charms.loki_k8s.v1.loki_push_api import LogForwarder, LokiPushApiConsumer
 from charms.prometheus_k8s.v0.prometheus_scrape import MetricsEndpointProvider
 from charms.traefik_k8s.v2.ingress import IngressPerAppRequirer
 from pfe.interfaces.falcosidekick_http_endpoint import HttpEndpointProvider
+from pydantic import ValidationError
 
 from certificates import TlsCertificateRequirer
-from config import InvalidCharmConfigError
+from config import CharmConfig, InvalidCharmConfigError
 from state import (
     CharmBaseWithState,
     CharmState,
@@ -82,8 +83,14 @@ class FalcosidekickCharm(CharmBaseWithState):
         )
         # The provider is recreated for every hook. Supply the actual job here
         # so a late relation join or leader election cannot advertise port 80.
+        # Validate the port up front; an invalid value will block in reconcile,
+        # but must not be published as an out-of-range scrape target before then.
+        try:
+            configured_port = self.load_config(CharmConfig).port
+        except ValidationError:
+            configured_port = CharmConfig().port
         scrape_port = metrics_scrape_port(
-            self.tls_certificate_requirer.is_created(), self.config["port"]
+            self.tls_certificate_requirer.is_created(), configured_port
         )
         self.prometheus_metrics_endpoint_provider = MetricsEndpointProvider(
             self,
@@ -96,6 +103,7 @@ class FalcosidekickCharm(CharmBaseWithState):
         self.framework.observe(self.on.install, self._install)
         self.framework.observe(self.on.config_changed, self.reconcile)
         self.framework.observe(self.on.falcosidekick_pebble_ready, self.reconcile)
+        self.framework.observe(self.on.upgrade_charm, self.reconcile)
 
         self.framework.observe(
             self.loki_push_api_consumer.on.loki_push_api_endpoint_joined, self.reconcile

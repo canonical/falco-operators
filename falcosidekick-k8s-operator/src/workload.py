@@ -178,19 +178,36 @@ class Falcosidekick:
             }
         }
 
-    def _configure_healthchecks(self, port: int) -> None:
+    def _configure_healthchecks(self, port: int) -> bool:
         """Add healthcheck layer to the plan idempotently.
 
         Args:
             port: The port on which the health check endpoint is available.
+
+        Returns:
+            True if the health check layer was added or changed, otherwise False.
         """
         healthcheck_layer = self._get_healthcheck_layer(port)
+        desired_http = healthcheck_layer["checks"]["health"]["http"]
+        try:
+            current_check = self.container.get_plan().checks.get("health")
+        except ops.pebble.ConnectionError as connect_error:
+            logger.error("Not able to read the healthcheck plan")
+            logger.exception(connect_error)
+            return False
+
+        if current_check is not None and current_check.http == desired_http:
+            logger.debug("Healthcheck layer already up to date")
+            return False
+
         try:
             logger.debug("Adding healthcheck layer to the plan")
             self.container.add_layer("checks", healthcheck_layer, combine=True)
         except ops.pebble.ConnectionError as connect_error:
             logger.error("Not able to add Healthcheck layer")
             logger.exception(connect_error)
+            return False
+        return True
 
     def _stop_all(self) -> None:
         """Stop all services and health checks in the container."""
@@ -250,11 +267,15 @@ class Falcosidekick:
 
         # Install configuration file
         changed = self.config_file.install(context={"charm_state": charm_state})
-        if not changed and not cert_changed:
+
+        # Health checks are managed by the charm, not just the rock. Apply the
+        # layer independently of config/certificate changes so upgrades from
+        # an older check port are reconciled.
+        healthcheck_changed = self._configure_healthchecks(listen_port)
+
+        if not changed and not cert_changed and not healthcheck_changed:
             logger.warning("Configuration or certificate not changed; skipping reconfiguration")
             return
-
-        self._configure_healthchecks(listen_port)
 
         try:
             self.container.replan()
@@ -263,6 +284,7 @@ class Falcosidekick:
                 "Failed to start workload after configuration changes"
             ) from change_error
 
-        for service_name in self.container.get_services():
-            logger.debug(f"Restarting {service_name} in {self.container_name}")
-            self.container.restart(service_name)
+        if changed or cert_changed:
+            for service_name in self.container.get_services():
+                logger.debug(f"Restarting {service_name} in {self.container_name}")
+                self.container.restart(service_name)

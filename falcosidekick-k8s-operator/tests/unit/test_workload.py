@@ -185,6 +185,8 @@ class TestFalcosidekick:
         mock_container = Mock(spec=ops.Container)
         mock_container.can_connect.return_value = True
         mock_container.get_services.return_value = ["falcosidekick"]
+        # Simulate a legacy plan without the charm-managed health check.
+        mock_container.get_plan.return_value.checks = {}
         mock_charm.unit.get_container.return_value = mock_container
 
         # Mock the config file install to return True (changed)
@@ -238,6 +240,11 @@ class TestFalcosidekick:
         mock_charm = Mock(spec=ops.CharmBase)
         mock_container = Mock(spec=ops.Container)
         mock_container.can_connect.return_value = True
+        mock_container.get_plan.return_value.checks = {
+            "health": ops.pebble.Check(
+                "health", {"http": {"url": f"http://localhost:{port}/healthz"}}
+            )
+        }
         mock_charm.unit.get_container.return_value = mock_container
 
         # Mock the config file install to return False (no change)
