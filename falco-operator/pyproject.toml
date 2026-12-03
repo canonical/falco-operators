@@ -54,6 +54,9 @@ integration = [
   "allure-pytest-collection-report @ git+https://github.com/canonical/data-platform-workflows@v24.0.0#subdirectory=python/pytest_plugins/allure_pytest_collection_report",
   "bcrypt",
   "jubilant==1.15.0",
+  # Test/CI tooling only, not a charm runtime dependency. The marker keeps the
+  # universal lock resolvable on Ubuntu 22.04's Python 3.10; it does not pin the
+  # charm revision. opcli is pinned separately under [tool.uv.sources].
   "opcli; python_version >= '3.12'",
   "pytest",
   "requests",
