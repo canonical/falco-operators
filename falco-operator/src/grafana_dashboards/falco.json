@@ -328,12 +328,12 @@
           },
           "editorMode": "code",
           "expr": "sum(rate(falcosecurity_falco_rules_matches_total{juju_charm=\"falco\", juju_model=~\"$juju_model\"}[5m]))",
-          "legendFormat": "events",
+          "legendFormat": "matches",
           "range": true,
           "refId": "A"
         }
       ],
-      "title": "Falco events per second",
+      "title": "Rule matches per second",
       "type": "timeseries"
     },
     {
@@ -513,6 +513,58 @@
       ],
       "title": "Falco output queue drops",
       "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "${prometheusds}"},
+      "description": "Resident memory used by each Falco process, displayed in MiB.",
+      "fieldConfig": {
+        "defaults": {"unit": "mbytes", "min": 0},
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 13},
+      "id": 7,
+      "options": {
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
+        "tooltip": {"mode": "multi", "sort": "desc"}
+      },
+      "targets": [
+        {
+          "datasource": {"type": "prometheus", "uid": "${prometheusds}"},
+          "editorMode": "code",
+          "expr": "max by (juju_model, juju_unit) (falcosecurity_falco_memory_rss_bytes{juju_charm=\"falco\", juju_model=~\"$juju_model\"}) / 1024 / 1024",
+          "legendFormat": "{{juju_model}} / {{juju_unit}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Falco resident memory (MiB)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "${prometheusds}"},
+      "description": "Captured syscall events per second, including events that do not match a rule.",
+      "fieldConfig": {
+        "defaults": {"unit": "eps", "min": 0},
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 21},
+      "id": 8,
+      "options": {
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
+        "tooltip": {"mode": "multi", "sort": "desc"}
+      },
+      "targets": [
+        {
+          "datasource": {"type": "prometheus", "uid": "${prometheusds}"},
+          "editorMode": "code",
+          "expr": "max by (juju_model, juju_unit) (rate(falcosecurity_scap_n_evts_total{juju_charm=\"falco\", juju_model=~\"$juju_model\"}[5m]))",
+          "legendFormat": "{{juju_model}} / {{juju_unit}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Captured syscall events per second",
+      "type": "timeseries"
     }
   ],
   "refresh": "30s",
@@ -569,7 +621,7 @@
   },
   "timepicker": {},
   "timezone": "",
-  "title": "Falco",
+  "title": "Falco Runtime",
   "uid": "falco-overview",
   "version": 1,
   "weekStart": ""

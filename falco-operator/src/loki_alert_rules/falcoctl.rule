@@ -6,9 +6,9 @@ groups:
   - alert: FalcoctlRulesFollowError
     expr: |
       sum(count_over_time({job=~"varlog|opentelemetry-collector-var-log"} |= `"followerName"` |~ `"level":"(error|fatal)"` [5m])) > 0
-    for: 1m
+    for: 5m
     labels:
-      severity: critical
+      severity: warning
     annotations:
       summary: "falcoctl reported an error while following OCI rules"
       description: |
