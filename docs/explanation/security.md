@@ -10,7 +10,7 @@ myst:
 
 The Falco operators deploy Falco to detect runtime threats on Linux hosts and Kubernetes. Falco
 detects events and emits alerts; it does not block system calls or prevent actions. Use it as one
-layer of a defence-in-depth strategy alongside prevention, access control, patching, and monitoring.
+layer of a defense-in-depth strategy alongside prevention, access control, patching, and monitoring.
 
 ## System overview
 
@@ -29,7 +29,7 @@ graph LR
         G["Git rules repository"]
         O["OCI rules registry"]
     end
-    subgraph "Downstream example"
+    subgraph "Alert transport (example)"
         FS["Falcosidekick K8s"]
         OT["OpenTelemetry"]
         LK["Loki or COS"]
@@ -40,12 +40,16 @@ graph LR
     F -->|alerts over HTTPS| FS
 ```
 
+The diagram groups the deployment into three security areas: the host, the alert transport path,
+and the rules supply chain.
+
 - **Host:** Falco runs as root to load eBPF programs and read system events. A compromised Falco
   process or host root account is equivalent to host compromise.
-- **Alert transport:** Falcosidekick has no application-level authentication by default, so anyone
-  who can reach it can submit alerts.
+- **Alert transport:** alerts leave the host through Falcosidekick to an observability platform.
+  Falcosidekick has no application-level authentication by default, so anyone who can reach it can
+  submit alerts.
 - **Rules supply chain:** rules and configuration are loaded by a root service, so a compromised
-  source can change detection behaviour.
+  source can change detection behavior.
 
 ## Risks
 
@@ -57,7 +61,7 @@ no alerts. Configure exactly one pinned source. See
 {ref}`Configure custom rules from an OCI registry <how_to_configure_custom_rules_oci>`.
 
 Invalid rules or configuration can prevent Falco from starting or reloading, or change detection
-behaviour. Validate changes in CI or staging before production. Custom rules are trusted content:
+behavior. Validate changes in CI or staging before production. Custom rules are trusted content:
 pin a tag, commit, or digest, and use a read-only deploy key or registry account.
 
 ### Exposure and transport
