@@ -29,7 +29,7 @@ graph LR
         G["Git rules repository"]
         O["OCI rules registry"]
     end
-    subgraph "Alert transport (example)"
+    subgraph "Alert transport"
         FS["Falcosidekick K8s"]
         OT["OpenTelemetry"]
         LK["Loki or COS"]
