@@ -29,6 +29,11 @@ Each revision is versioned by the date of the revision.
 
 - Build Falco's modern eBPF probe with Clang 19 to avoid verifier-limit failures observed with Clang 18 and 20 on the Ubuntu 26.04 LTS kernel 7.0.
 
+### Changed
+
+- Rewrote the security overview with the security model and trust boundaries, risks and recommended
+  practices, data handling, and security support information.
+
 ## 2026-11-23
 
 ### Added
