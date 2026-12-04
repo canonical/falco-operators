@@ -22,6 +22,7 @@ from .helpers import (
     _installed_rule_files,
     _rules_dir,
     _wait_for_rule,
+    _wait_for_rule_event,
 )
 
 logger = logging.getLogger(__name__)
@@ -81,6 +82,7 @@ def test_valid_credentials_install_rules(
         juju.exec("systemctl is-active falcoctl-rules-follow", unit=deployment.unit).stdout.strip()
         == "active"
     )
+    _wait_for_rule_event(juju, deployment.unit, RULES_V1_MARKER)
 
 
 def test_artifact_updates_are_followed(
@@ -98,6 +100,7 @@ def test_artifact_updates_are_followed(
         juju.exec("systemctl is-active falcoctl-rules-follow", unit=deployment.unit).stdout.strip()
         == "active"
     )
+    _wait_for_rule_event(juju, deployment.unit, RULES_V2_MARKER)
 
 
 def test_recovers_after_network_outage(

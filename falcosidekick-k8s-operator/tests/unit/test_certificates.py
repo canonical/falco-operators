@@ -9,7 +9,7 @@ import ops
 import pytest
 from charmlibs.interfaces.tls_certificates import PrivateKey, ProviderCertificate
 
-from certificates import TlsCertificateRequirer
+from certificates import KEY, TlsCertificateRequirer
 
 
 class TestTlsCertificateRequirer:
@@ -103,6 +103,10 @@ class TestTlsCertificateRequirer:
         # Assert - certificate updated
         assert result is True
         assert mock_container.push.call_count == 2  # Ensure push was called for cert and key
+        for call in mock_container.push.call_args_list:
+            assert call.kwargs["user"] == "_daemon_"
+            assert call.kwargs["group"] == "_daemon_"
+            assert call.kwargs["permissions"] == (0o600 if call.kwargs["path"] == KEY else 0o644)
 
     def test_configure_no_change(self, mock_get_assigned_certificate):
         """Test configure with no certificate update.
