@@ -18,8 +18,10 @@ The charm polls Falco's `/healthz` endpoint during `update-status` and reports t
 `blocked` when Falco is running but not serving that endpoint. This catches hung processes that
 systemd still reports as active.
 
-The Falco Grafana dashboard shows the `falco.service` and `falcoctl-rules-follow.service` systemd
-unit states, the Falco metrics target, event rates by priority, and output queue drops. The
+The **Falco Runtime** Grafana dashboard shows the `falco.service` and `falcoctl-rules-follow.service` systemd
+unit states, the Falco metrics target, rule-match rates by priority, and output queue drops.
+It also shows per-unit resident memory in MiB and captured syscall events per second, including
+events that do not match a rule. The separate Falcosidekick dashboard is titled **Falcosidekick**. The
 systemd panels use the `node_exporter` `node_systemd_unit_state` metric collected by the COS
 agent. The charm also ships alerts for `falco.service` and `falcoctl-rules-follow.service` not
 being active for five minutes.
