@@ -393,10 +393,6 @@ class FalcoOciRules:
         """Return whether the OCI rules source has been configured."""
         return self.service_file.exists() or self.config_file.exists()
 
-    def check_active(self) -> bool:
-        """Check if the falcoctl rules follower service is active."""
-        return systemd.service_running(self.service_name)
-
     def has_oci_state(self) -> bool:
         """Return whether any OCI rules state or the follow service is present.
 
@@ -861,10 +857,6 @@ class FalcoService:
         except OSError as e:
             logger.debug("Falco health check failed: %s", e)
             return False
-
-    def check_falcoctl_active(self) -> bool:
-        """Check if the falcoctl rules follower service is active."""
-        return self.custom_setting.oci_rules.check_active()
 
 
 def _pull_falco_rule_files(destination: str) -> None:

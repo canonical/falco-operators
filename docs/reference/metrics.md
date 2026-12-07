@@ -27,8 +27,8 @@ agent. The charm also ships alerts for `falco.service` being inactive for two mi
 `falcoctl-rules-follow.service` being inactive for fifteen minutes.
 
 If the `falcoctl` follower stops while existing rules are still present, the unit stays `active`
-with a degraded status message rather than moving to `blocked`. Falco is still enforcing the
-retained rules; the systemd and Loki alerts surface the stale follower.
+and Falco continues enforcing the retained rules. The systemd and Loki alerts surface the stale
+follower.
 
 `falcoctl` does not expose a Prometheus metrics or health endpoint. Its systemd unit state covers
 process availability, but it does not show whether the follower can fetch rules. The charm runs

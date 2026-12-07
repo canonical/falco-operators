@@ -419,36 +419,6 @@ class TestCharmConfigHandling:
             "Falco is not responding on /healthz"
         )
 
-    @patch("charm.FalcoService")
-    def test_config_changed_when_falcoctl_not_running(
-        self, mock_service_class, mock_charm_dir, mock_falco_layout
-    ):
-        """Test config_changed when the OCI rules follower is not running."""
-        secret = ops.testing.Secret(
-            tracked_content={
-                "username": "robot",
-                "password": "token",
-                "oci-ref": "quay.io/canonical/falco-rules:latest",
-            }
-        )
-        mock_service = MagicMock()
-        mock_service.check_active.return_value = True
-        mock_service.check_healthy.return_value = True
-        mock_service.check_falcoctl_active.return_value = False
-        mock_service_class.return_value = mock_service
-
-        context = ops.testing.Context(charm_type=Falco, charm_root=mock_charm_dir)
-        state_in = ops.testing.State(
-            config={"custom-rules-secret": secret.id},
-            secrets=[secret],
-        )
-
-        state_out = context.run(context.on.config_changed(), state_in)
-
-        assert state_out.unit_status == ops.testing.ActiveStatus(
-            "falcoctl rules follower not running; using existing rules"
-        )
-
 
 class TestCharmWithHttpEndpointRelation:
     """Test Charm behavior with HTTP endpoint relation."""

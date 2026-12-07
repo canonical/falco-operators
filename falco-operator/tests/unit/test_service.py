@@ -650,24 +650,6 @@ class TestFalcoService:
         )
         assert service.check_healthy() is False
 
-    @patch("service.systemd")
-    def test_check_falcoctl_active(self, mock_systemd):
-        """Test check_falcoctl_active delegates to the OCI rules manager."""
-        mock_systemd.service_running.return_value = True
-
-        mock_config = MagicMock()
-        mock_service_file = MagicMock()
-        mock_proxy_env_file = MagicMock()
-        mock_service_file.service_name = FALCO_SERVICE_NAME
-        mock_custom_setting = MagicMock()
-        mock_custom_setting.oci_rules.check_active.return_value = True
-
-        service = FalcoService(
-            mock_config, mock_service_file, mock_proxy_env_file, mock_custom_setting
-        )
-        assert service.check_falcoctl_active() is True
-        mock_custom_setting.oci_rules.check_active.assert_called_once()
-
 
 class TestUtilityFunctions:
     """Test utility functions in service module."""
