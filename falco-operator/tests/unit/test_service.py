@@ -250,6 +250,36 @@ def test_configure_force_restart_restarts_unchanged_service(
     mock_systemd.service_restart.assert_called_with(oci_rules.service_name)
 
 
+@patch("service.systemd")
+def test_service_only_change_keeps_retained_rules(mock_systemd, mock_falco_layout, tmp_path):
+    """Test that a unit-file-only change restarts the follower without clearing rules."""
+    oci_rules = _manager(mock_falco_layout, tmp_path)
+    mock_systemd.service_running.return_value = False
+    mock_systemd.service_restart.side_effect = lambda _: _simulate_follow_rule(oci_rules)
+
+    oci_rules.configure("robot", "token", "quay.io/org/falco-rules:latest")
+    rule_file = mock_falco_layout.rules_dir / "oci-rule.yaml"
+    assert rule_file.exists()
+
+    # Simulate a logging-only unit change by altering the rendered service file.
+    oci_rules.service_file.write_text(
+        oci_rules.service_file.read_text(encoding="utf-8").replace(
+            "--startup-behavior immediate", "--startup-behavior immediate --log-level debug"
+        ),
+        encoding="utf-8",
+    )
+
+    mock_systemd.reset_mock()
+    mock_systemd.service_running.return_value = True
+    mock_systemd.service_restart.side_effect = lambda _: _simulate_follow_rule(oci_rules)
+
+    oci_rules.configure("robot", "token", "quay.io/org/falco-rules:latest")
+
+    mock_systemd.service_stop.assert_not_called()
+    mock_systemd.service_restart.assert_called_with(oci_rules.service_name)
+    assert rule_file.exists()
+
+
 def test_configure_rejects_invalid_reference(mock_falco_layout, tmp_path):
     """Test that references without a registry or repository are rejected."""
     oci_rules = _manager(mock_falco_layout, tmp_path)
@@ -635,7 +665,8 @@ class TestFalcoService:
         mock_urlopen.assert_called_once_with("http://127.0.0.1:8765/healthz", timeout=5)
 
     @patch("service.urllib.request.urlopen")
-    def test_check_healthy_unreachable(self, mock_urlopen):
+    @patch("service.time.sleep")
+    def test_check_healthy_unreachable(self, mock_sleep, mock_urlopen):
         """Test check_healthy when Falco's webserver is unreachable."""
         mock_urlopen.side_effect = OSError("connection refused")
 
@@ -649,6 +680,8 @@ class TestFalcoService:
             mock_config, mock_service_file, mock_proxy_env_file, mock_custom_setting
         )
         assert service.check_healthy() is False
+        assert mock_urlopen.call_count == 3
+        assert mock_sleep.call_count == 2
 
 
 class TestUtilityFunctions:

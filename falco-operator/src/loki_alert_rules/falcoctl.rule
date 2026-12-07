@@ -5,15 +5,15 @@ groups:
   rules:
   - alert: FalcoctlRulesFollowError
     expr: |
-      sum(count_over_time({job=~"varlog|opentelemetry-collector-var-log"} |= `"followerName"` |~ `"level":"(error|fatal)"` [5m])) > 0
+      sum(count_over_time({job=~"varlog|opentelemetry-collector-var-log"} |~ `"level":"(ERROR|FATAL)"|an error occurred while fetching descriptor` [15m])) > 0
     for: 5m
     labels:
       severity: warning
     annotations:
       summary: "falcoctl reported an error while following OCI rules"
       description: |
-        falcoctl logged an error while following the configured OCI rules artifact.
-        The follower service may still be running, but it may be unable to fetch or
-        install new rules. Check `/var/log/falcoctl-rules-follow.log` on the affected
-        unit for the full error.
+        falcoctl logged an error while following the configured OCI rules artifact
+        in the last 15 minutes. The follower service may still be running, but it may
+        be unable to fetch or install new rules. Check
+        `/var/log/falcoctl-rules-follow.log` on the affected unit for the full error.
         LABELS = {{ $labels }}

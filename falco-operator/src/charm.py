@@ -50,8 +50,16 @@ class Falco(CharmBaseWithState):
 
         self._cos_agent = COSAgentProvider(
             self,
-            metrics_endpoints=[
-                {"path": "/metrics", "port": FALCO_WEBSERVER_PORT},
+            scrape_configs=[
+                {
+                    "metrics_path": "/metrics",
+                    "static_configs": [
+                        {
+                            "targets": [f"localhost:{FALCO_WEBSERVER_PORT}"],
+                            "labels": {"juju_charm": "falco"},
+                        }
+                    ],
+                }
             ],
         )
 
