@@ -3,7 +3,8 @@
 
 name: falcosidekick
 # renovate: base: ubuntu:26.04@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db
-base: ubuntu@24.04
+base: ubuntu@26.04
+run-user: _daemon_
 adopt-info: "falcosidekick"
 summary: Falcosidekick - Connect Falco to your ecosystem
 description: |
@@ -20,17 +21,16 @@ services:
     override: replace
     summary: Falcosidekick service
     command: falcosidekick -c /etc/falcosidekick/falcosidekick.yaml
+    user: _daemon_
+    group: _daemon_
     on-check-failure:
       health: restart
 
 
-# See https://github.com/falcosecurity/falcosidekick/tree/master?tab=readme-ov-file#endpoints
-# The port 2801 is the default port, and it can be changed in the configuration file.
-checks:
-  health:
-    override: replace
-    http:
-      url: "http://localhost:2801/healthz"
+# Health checks are installed by the charm, which knows the configured listener
+# port and whether TLS is enabled. A static check here would use port 2801 and
+# briefly fail (and restart the service) after a pod restart in TLS mode, before
+# the charm layer replaces it with the plain-HTTP listener on port 2810.
 
 parts:
   falcosidekick:

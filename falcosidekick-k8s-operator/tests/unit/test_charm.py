@@ -3,16 +3,89 @@
 
 """Unit tests for Falco charm."""
 
+import json
+from dataclasses import replace
+from typing import cast
+from unittest.mock import patch
+
 import ops
 import pytest
 from ops import testing
 
 from charm import FalcosidekickCharm
-from workload import Falcosidekick
+from workload import Falcosidekick, FalcosidekickConfigFile
 
 
 class TestCharm:
     """Test Charm class."""
+
+    @pytest.mark.parametrize("tls_enabled", [False, True])
+    @pytest.mark.parametrize("listen_port", [2801, 8080])
+    @pytest.mark.parametrize("event_name", ["relation_joined", "leader_elected", "upgrade_charm"])
+    def test_metrics_jobs_on_provider_events(
+        self,
+        tls_enabled,
+        listen_port,
+        event_name,
+        certificates_relation,
+        ingress_relation,
+        metrics_endpoint_relation,
+    ):
+        """Advertise the real HTTP listener without requiring workload reconciliation."""
+        ctx = testing.Context(FalcosidekickCharm)
+        relation = certificates_relation if tls_enabled else ingress_relation
+        state_in = testing.State(
+            leader=True,
+            containers=[testing.Container(Falcosidekick.container_name, can_connect=False)],
+            config={"port": listen_port},
+            relations=[relation, metrics_endpoint_relation],
+        )
+        if event_name == "relation_joined":
+            event = ctx.on.relation_joined(metrics_endpoint_relation)
+        else:
+            event = getattr(ctx.on, event_name)()
+
+        state_out = ctx.run(event, state_in)
+
+        expected_port = 2810 if tls_enabled else listen_port
+        jobs = json.loads(
+            state_out.get_relation(metrics_endpoint_relation.id).local_app_data["scrape_jobs"]
+        )
+        assert jobs == [
+            {"metrics_path": "/metrics", "static_configs": [{"targets": [f"*:{expected_port}"]}]}
+        ]
+
+    @pytest.mark.parametrize("tls_enabled", [False, True])
+    def test_metrics_relation_added_after_workload_configured(
+        self, tls_enabled, loki_relation, certificates_relation, ingress_relation
+    ):
+        """A late metrics relation keeps the right port across hooks and no-op config changes."""
+        ctx = testing.Context(FalcosidekickCharm)
+        container = testing.Container(Falcosidekick.container_name, can_connect=True)  # type: ignore
+        relation = certificates_relation if tls_enabled else ingress_relation
+        state_in = testing.State(
+            leader=True,
+            containers=[container],
+            relations=[loki_relation, relation],
+        )
+        configured = ctx.run(ctx.on.config_changed(), state_in)
+        metrics = testing.Relation(endpoint="metrics-endpoint", interface="prometheus_scrape")
+        with_metrics = replace(configured, relations=configured.relations | {metrics})
+
+        joined = ctx.run(ctx.on.relation_joined(metrics), with_metrics)
+        with (
+            patch.object(FalcosidekickConfigFile, "install", return_value=False),
+            patch("certificates.TlsCertificateRequirer.configure", return_value=False),
+        ):
+            unchanged = ctx.run(ctx.on.config_changed(), joined)
+        # Another hook creates a fresh provider object; it must not reset to port 80.
+        refreshed = ctx.run(ctx.on.leader_elected(), unchanged)
+
+        expected_port = 2810 if tls_enabled else 2801
+        for state_out in [joined, unchanged, refreshed]:
+            data = cast(dict[str, str], state_out.get_relation(metrics.id).local_app_data)
+            jobs = json.loads(data["scrape_jobs"])
+            assert jobs[0]["static_configs"] == [{"targets": [f"*:{expected_port}"]}]
 
     def test_on_falcosidekick_pebble_ready_cannot_connect(
         self, loki_relation, metrics_endpoint_relation
@@ -153,3 +226,85 @@ class TestCharm:
 
         state_out = ctx.run(ctx.on.config_changed(), state_in)
         assert state_out.unit_status == expected_status
+
+
+@pytest.mark.parametrize(
+    ("tls_enabled", "listen_port", "expected_port"),
+    [(True, 2801, 2810), (False, 8080, 8080)],
+)
+def test_upgrade_replaces_legacy_healthcheck(
+    tls_enabled,
+    listen_port,
+    expected_port,
+    loki_relation,
+    certificates_relation,
+    ingress_relation,
+    metrics_endpoint_relation,
+):
+    """Upgrade replaces a legacy check even when config and certificate are unchanged.
+
+    Arrange: Start with the rock's old port-2801 check in the Pebble plan.
+    Act: Run the upgrade event with unchanged workload configuration.
+    Assert: The charm-managed check is refreshed to the correct HTTP port.
+    """
+    ctx = testing.Context(FalcosidekickCharm)
+    legacy_layer = ops.pebble.Layer(
+        {
+            "checks": {
+                "health": {
+                    "override": "replace",
+                    "http": {"url": "http://localhost:2801/healthz"},
+                }
+            }
+        }
+    )
+    container = testing.Container(
+        Falcosidekick.container_name,
+        can_connect=True,
+        layers={"checks": legacy_layer},
+    )
+    relation = certificates_relation if tls_enabled else ingress_relation
+    state_in = testing.State(
+        leader=True,
+        containers=[container],
+        config={"port": listen_port},
+        relations=[loki_relation, relation, metrics_endpoint_relation],
+    )
+
+    with (
+        patch.object(FalcosidekickConfigFile, "install", return_value=False),
+        patch("certificates.TlsCertificateRequirer.configure", return_value=False),
+    ):
+        state_out = ctx.run(ctx.on.upgrade_charm(), state_in)
+
+    out_container = state_out.get_container(Falcosidekick.container_name)
+    assert out_container.plan.checks["health"].http == {
+        "url": f"http://localhost:{expected_port}/healthz"
+    }
+    assert state_out.unit_status == ops.ActiveStatus()
+
+
+@pytest.mark.parametrize("port", [0, 65536])
+def test_invalid_port_does_not_publish_invalid_scrape_target(
+    port, loki_relation, metrics_endpoint_relation
+):
+    """Fall back to the default port before config validation blocks the charm.
+
+    Arrange: Configure an out-of-range port and relate a metrics endpoint.
+    Act: Trigger a metrics relation event before reconcile blocks the charm.
+    Assert: The published scrape target uses the safe default port 2801.
+    """
+    ctx = testing.Context(FalcosidekickCharm)
+    container = testing.Container(Falcosidekick.container_name, can_connect=True)  # type: ignore
+    state_in = testing.State(
+        leader=True,
+        containers=[container],
+        config={"port": port},
+        relations=[loki_relation, metrics_endpoint_relation],
+    )
+
+    state_out = ctx.run(ctx.on.relation_joined(metrics_endpoint_relation), state_in)
+
+    data = state_out.get_relation(metrics_endpoint_relation.id).local_app_data
+    jobs = json.loads(data["scrape_jobs"])
+    assert jobs == [{"metrics_path": "/metrics", "static_configs": [{"targets": ["*:2801"]}]}]

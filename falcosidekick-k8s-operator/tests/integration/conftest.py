@@ -10,6 +10,12 @@ import jubilant
 import pytest
 
 
+@pytest.fixture(scope="session")
+def base(pytestconfig: pytest.Config) -> str:
+    """Use the declared charm-container base, independently of the runner OS."""
+    return pytestconfig.getoption("--base")
+
+
 @pytest.fixture(scope="module", name="charm")
 def charm_fixture(charm_paths):
     """Get the falcosidekick-k8s charm path from built artifacts."""
