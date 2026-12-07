@@ -445,8 +445,8 @@ class TestCharmConfigHandling:
 
         state_out = context.run(context.on.config_changed(), state_in)
 
-        assert state_out.unit_status == ops.testing.BlockedStatus(
-            "falcoctl rules follower is not running"
+        assert state_out.unit_status == ops.testing.ActiveStatus(
+            "falcoctl rules follower not running; using existing rules"
         )
 
 

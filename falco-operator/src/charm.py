@@ -128,7 +128,10 @@ class Falco(CharmBaseWithState):
             return
 
         if self.state.custom_rules and not self.falco_service.check_falcoctl_active():
-            self.unit.status = ops.BlockedStatus("falcoctl rules follower is not running")
+            logger.warning("falcoctl rules follower is not running; using existing rules")
+            self.unit.status = ops.ActiveStatus(
+                "falcoctl rules follower not running; using existing rules"
+            )
             return
 
         self.unit.status = ops.ActiveStatus()

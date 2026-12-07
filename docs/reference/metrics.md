@@ -23,8 +23,12 @@ unit states, the Falco metrics target, rule-match rates by priority, and output 
 It also shows per-unit resident memory in MiB and captured syscall events per second, including
 events that do not match a rule. The separate Falcosidekick dashboard is titled **Falcosidekick**. The
 systemd panels use the `node_exporter` `node_systemd_unit_state` metric collected by the COS
-agent. The charm also ships alerts for `falco.service` and `falcoctl-rules-follow.service` not
-being active for five minutes.
+agent. The charm also ships alerts for `falco.service` being inactive for two minutes and
+`falcoctl-rules-follow.service` being inactive for fifteen minutes.
+
+If the `falcoctl` follower stops while existing rules are still present, the unit stays `active`
+with a degraded status message rather than moving to `blocked`. Falco is still enforcing the
+retained rules; the systemd and Loki alerts surface the stale follower.
 
 `falcoctl` does not expose a Prometheus metrics or health endpoint. Its systemd unit state covers
 process availability, but it does not show whether the follower can fetch rules. The charm runs
