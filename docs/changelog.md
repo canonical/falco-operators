@@ -15,7 +15,7 @@ Each revision is versioned by the date of the revision.
 - Poll Falco's `/healthz` endpoint during `update-status` and report the unit as `blocked` when Falco is running but not serving requests.
 - Add Prometheus and Loki alerts for `falcoctl-rules-follow.service` going down or logging fetch errors. Existing rules are retained and the unit stays `active` when the follower stops.
 - Emit `falcoctl` logs as JSON to `/var/log/falcoctl-rules-follow.log` and ship a Loki alert rule for errors while following OCI rules, so fetch failures that do not stop the follower are visible in COS.
-- Add a Falco Runtime Grafana dashboard with service health, rule matches, resident memory and captured syscall event rates, and Prometheus alerts for the `falco.service` and `falcoctl-rules-follow.service` systemd unit states. Rename the separate Falcosidekick dashboard to Falcosidekick to distinguish the two.
+- Add a Falco Runtime Grafana dashboard with service health, rule matches, resident memory and captured system call event rates, and Prometheus alerts for the `falco.service` and `falcoctl-rules-follow.service` systemd unit states. Rename the separate Falcosidekick dashboard to Falcosidekick to distinguish the two.
 
 ## 2026-12-02
 

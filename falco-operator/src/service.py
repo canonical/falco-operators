@@ -866,7 +866,7 @@ class FalcoService:
         url = f"http://127.0.0.1:{FALCO_WEBSERVER_PORT}{FALCO_HEALTHZ_PATH}"
         for attempt in range(3):
             try:
-                with urllib.request.urlopen(url, timeout=5) as response:  # noqa: S310
+                with urllib.request.urlopen(url, timeout=5) as response:  # noqa: S310  # nosec B310
                     return response.status == 200
             except OSError as e:
                 if attempt == 2:

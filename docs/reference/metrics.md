@@ -20,7 +20,7 @@ systemd still reports as active.
 
 The **Falco Runtime** Grafana dashboard shows the `falco.service` and `falcoctl-rules-follow.service` systemd
 unit states, the Falco metrics target, rule-match rates by priority, and output queue drops.
-It also shows per-unit resident memory in MiB and captured syscall events per second, including
+It also shows per-unit resident memory in MiB and captured system call events per second, including
 events that do not match a rule. The separate Falcosidekick dashboard is titled **Falcosidekick**. The
 systemd panels use the `node_exporter` `node_systemd_unit_state` metric collected by the COS
 agent. The charm also ships alerts for `falco.service` being inactive for two minutes and
@@ -36,7 +36,7 @@ process availability, but it does not show whether the follower can fetch rules.
 rule (`FalcoctlRulesFollowError`) for error log entries emitted while following OCI rules. This
 catches fetch and install failures that leave the follower process running. The log file is
 collected by both the Grafana Agent and OpenTelemetry Collector `cos-agent` charms. Use the
-Grafana `Explore` view with the Loki datasource to inspect the full error.
+Grafana `Explore` view with the Loki data source to inspect the full error.
 
 ## Falcosidekick K8s operator
 
