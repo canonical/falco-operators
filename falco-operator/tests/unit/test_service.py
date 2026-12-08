@@ -3,6 +3,7 @@
 
 """Unit tests for Falco service module."""
 
+import functools
 import http.server
 import os
 import stat
@@ -660,16 +661,10 @@ class TestFalcoService:
     )
     def test_check_healthy_ok_ignores_proxy_env(self):
         """Test check_healthy bypasses proxy env vars for the loopback probe."""
-
-        class Handler(http.server.BaseHTTPRequestHandler):
-            def do_GET(self):
-                self.send_response(200)
-                self.end_headers()
-
-            def log_message(self, *args):
-                pass
-
-        server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+        handler = functools.partial(
+            http.server.SimpleHTTPRequestHandler, directory=os.path.dirname(__file__)
+        )
+        server = http.server.HTTPServer(("127.0.0.1", 0), handler)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
@@ -682,7 +677,11 @@ class TestFalcoService:
             falco_service = FalcoService(
                 mock_config, mock_service_file, mock_proxy_env_file, mock_custom_setting
             )
-            with patch.object(service, "FALCO_WEBSERVER_PORT", server.server_address[1]):
+            with (
+                patch.object(service, "FALCO_WEBSERVER_PORT", server.server_address[1]),
+                patch.object(service, "FALCO_HEALTHZ_PATH", "/"),
+                patch.object(http.server.SimpleHTTPRequestHandler, "log_message"),
+            ):
                 assert falco_service.check_healthy() is True
         finally:
             server.shutdown()
