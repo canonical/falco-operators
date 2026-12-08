@@ -23,20 +23,11 @@ unit states, the Falco metrics target, rule-match rates by priority, and output 
 It also shows per-unit resident memory in MiB and captured system call events per second, including
 events that do not match a rule. The separate Falcosidekick dashboard is titled **Falcosidekick**. The
 systemd panels use the `node_exporter` `node_systemd_unit_state` metric collected by the COS
-agent. The charm also ships alerts for `falco.service` being inactive for two minutes and
-`falcoctl-rules-follow.service` being inactive for fifteen minutes.
+agent.
 
 If the `falcoctl` follower stops while existing rules are still present, the unit stays `active`
-and Falco continues enforcing the retained rules. The systemd and Loki alerts surface the stale
-follower.
-
-`falcoctl` does not expose a Prometheus metrics or health endpoint. Its systemd unit state covers
-process availability, but it does not show whether the follower can fetch rules. The charm runs
-`falcoctl` with JSON logs written to `/var/log/falcoctl-rules-follow.log` and ships a Loki alert
-rule (`FalcoctlRulesFollowError`) for error log entries emitted while following OCI rules. This
-catches fetch and install failures that leave the follower process running. The log file is
-collected by both the Grafana Agent and OpenTelemetry Collector `cos-agent` charms. Use the
-Grafana `Explore` view with the Loki data source to inspect the full error.
+and Falco continues enforcing the retained rules; the dashboard shows the follower as down. This
+change does not add alert rules for that condition.
 
 ## Falcosidekick K8s operator
 
