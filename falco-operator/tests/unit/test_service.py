@@ -647,13 +647,24 @@ class TestFalcoService:
         assert service.check_active() is False
         mock_systemd.service_running.assert_called_once_with(FALCO_SERVICE_NAME)
 
-    @patch("service.urllib.request.urlopen")
-    def test_check_healthy_ok(self, mock_urlopen):
-        """Test check_healthy when Falco's webserver is healthy."""
+    @patch.dict(
+        os.environ,
+        {
+            "http_proxy": "http://127.0.0.1:1",
+            "HTTP_PROXY": "http://127.0.0.1:1",
+            "no_proxy": "",
+            "NO_PROXY": "",
+        },
+    )
+    @patch("service.urllib.request.build_opener")
+    def test_check_healthy_ok_ignores_proxy_env(self, mock_build_opener):
+        """Test check_healthy builds a proxy-free opener for the loopback probe."""
         mock_response = MagicMock()
         mock_response.status = 200
         mock_response.__enter__.return_value = mock_response
-        mock_urlopen.return_value = mock_response
+        mock_opener = MagicMock()
+        mock_opener.open.return_value = mock_response
+        mock_build_opener.return_value = mock_opener
 
         mock_config = MagicMock()
         mock_service_file = MagicMock()
@@ -661,17 +672,22 @@ class TestFalcoService:
         mock_service_file.service_name = FALCO_SERVICE_NAME
         mock_custom_setting = MagicMock()
 
-        service = FalcoService(
+        falco_service = FalcoService(
             mock_config, mock_service_file, mock_proxy_env_file, mock_custom_setting
         )
-        assert service.check_healthy() is True
-        mock_urlopen.assert_called_once_with("http://127.0.0.1:8765/healthz", timeout=5)
+        assert falco_service.check_healthy() is True
+        proxy_handler = mock_build_opener.call_args.args[0]
+        assert isinstance(proxy_handler, service.urllib.request.ProxyHandler)
+        assert proxy_handler.proxies == {}
+        mock_opener.open.assert_called_once_with("http://127.0.0.1:8765/healthz", timeout=5)
 
-    @patch("service.urllib.request.urlopen")
+    @patch("service.urllib.request.build_opener")
     @patch("service.time.sleep")
-    def test_check_healthy_unreachable(self, mock_sleep, mock_urlopen):
+    def test_check_healthy_unreachable(self, mock_sleep, mock_build_opener):
         """Test check_healthy when Falco's webserver is unreachable."""
-        mock_urlopen.side_effect = OSError("connection refused")
+        mock_opener = MagicMock()
+        mock_opener.open.side_effect = OSError("connection refused")
+        mock_build_opener.return_value = mock_opener
 
         mock_config = MagicMock()
         mock_service_file = MagicMock()
@@ -679,11 +695,11 @@ class TestFalcoService:
         mock_service_file.service_name = FALCO_SERVICE_NAME
         mock_custom_setting = MagicMock()
 
-        service = FalcoService(
+        falco_service = FalcoService(
             mock_config, mock_service_file, mock_proxy_env_file, mock_custom_setting
         )
-        assert service.check_healthy() is False
-        assert mock_urlopen.call_count == 3
+        assert falco_service.check_healthy() is False
+        assert mock_opener.open.call_count == 3
         assert mock_sleep.call_count == 2
 
 

@@ -899,9 +899,11 @@ class FalcoService:
     def check_healthy(self) -> bool:
         """Check if Falco's webserver health endpoint responds successfully."""
         url = f"http://127.0.0.1:{FALCO_WEBSERVER_PORT}{FALCO_HEALTHZ_PATH}"
+        # Do not honor proxy environment variables for this loopback probe.
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         for attempt in range(3):
             try:
-                with urllib.request.urlopen(url, timeout=5) as response:  # noqa: S310  # nosec B310
+                with opener.open(url, timeout=5) as response:
                     return response.status == 200
             except OSError as e:
                 if attempt == 2:
