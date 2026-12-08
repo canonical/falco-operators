@@ -13,11 +13,86 @@ on:
       - ".github/workflows/build_falco.yaml"
       - ".github/workflows/release_falco.yaml"
 
+permissions:
+  contents: read
+
 jobs:
+  version:
+    name: Read build versions
+    runs-on: [self-hosted, linux, amd64, noble]
+    outputs:
+      arch: ${{ steps.version.outputs.arch }}
+      falco_version: ${{ steps.version.outputs.falco_version }}
+      falcoctl_version: ${{ steps.version.outputs.falcoctl_version }}
+      json_plugin_version: ${{ steps.version.outputs.json_plugin_version }}
+      k8saudit_plugin_version: ${{ steps.version.outputs.k8saudit_plugin_version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Extract Falco, falcoctl, and plugin versions
+        id: version
+        run: |
+          source .versions
+          echo "arch=$(uname -m)" >> "$GITHUB_OUTPUT"
+          echo "falco_version=${FALCO_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "falcoctl_version=${FALCOCTL_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "json_plugin_version=${FALCO_JSON_PLUGIN_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "k8saudit_plugin_version=${FALCO_K8SAUDIT_PLUGIN_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Architecture: $(uname -m)"
+          echo "Falco: ${FALCO_VERSION}"
+          echo "falcoctl: ${FALCOCTL_VERSION}"
+
+  build-modern-bpf-skeleton:
+    name: Build modern BPF skeleton
+    needs: [version]
+    # Build only the architecture-specific BPF skeleton on a modern Ubuntu.
+    # Its generated header is portable to the glibc 2.35 userspace build.
+    runs-on: [self-hosted, linux, amd64, noble]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Clone Falco source
+        run: |
+          git clone \
+            --depth 1 \
+            --branch "${{ needs.version.outputs.falco_version }}" \
+            https://github.com/falcosecurity/falco.git \
+            /tmp/falco-source
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            clang-19 \
+            cmake \
+            git \
+            libelf-dev \
+            linux-tools-common \
+            linux-tools-generic
+
+      - name: Build modern BPF skeleton
+        env:
+          FALCO_SOURCE_DIR: /tmp/falco-source
+          FALCO_VERSION: ${{ needs.version.outputs.falco_version }}
+        run: ./.github/scripts/build-falco-skeleton.sh
+
+      - name: Upload BPF skeleton
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: bpf_probe_${{ needs.version.outputs.arch }}.skel.h
+          path: skeleton-build/skel_dir/bpf_probe.skel.h
+          retention-days: 1
+
   build-falco:
-    name: Build Falco and falcoctl from Source
-    runs-on: ["self-hosted", "linux", "amd64", "noble"]
-    timeout-minutes: 30
+    name: Build portable Falco and falcoctl
+    needs: [version, build-modern-bpf-skeleton]
+    # Build userspace on the oldest supported Ubuntu so the artifact has
+    # glibc 2.35 and runs on 22.04, 24.04, and 26.04.
+    runs-on: [self-hosted, linux, amd64, jammy]
+    timeout-minutes: 60
     env:
       ARTIFACT_ROOT: /tmp/artifacts
       FALCO_SOURCE: /tmp/source/falco
@@ -26,60 +101,43 @@ jobs:
       FALCO_PLUGINS_GIT_REPO:  "https://github.com/falcosecurity/plugins.git"
       FALCOCTL_SOURCE: /tmp/source/falcoctl
       FALCOCTL_GIT_REPO:  "https://github.com/falcosecurity/falcoctl.git"
+      MODERN_BPF_SKEL_DIR: /tmp
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
-
-      - name: Extract Falco, falcoctl, and plugin versions
-        id: version
-        run: |
-          # Read versions from .versions file
-          source .versions
-          echo "arch=$(uname -m)" >> $GITHUB_OUTPUT
-          echo "falco_version=${FALCO_VERSION}" >> $GITHUB_OUTPUT
-          echo "falcoctl_version=${FALCOCTL_VERSION}" >> $GITHUB_OUTPUT
-          echo "json_plugin_version=${FALCO_JSON_PLUGIN_VERSION}" >> $GITHUB_OUTPUT
-          echo "k8saudit_plugin_version=${FALCO_K8SAUDIT_PLUGIN_VERSION}" >> $GITHUB_OUTPUT
-
-          echo "Build information:"
-          echo "Architecture: $(uname -m)"
-          echo "Building Falco version: ${FALCO_VERSION}"
-          echo "Building falcoctl version: ${FALCOCTL_VERSION}"
-          echo "Building Falco json plugin version: ${FALCO_JSON_PLUGIN_VERSION}"
-          echo "Building Falco k8saudit plugin version: ${FALCO_K8SAUDIT_PLUGIN_VERSION}"
 
       - name: Clone Falco, plugins, and falcoctl source
         run: |
           git clone \
             --depth 1 \
             --recurse-submodule \
-            --branch "${{ steps.version.outputs.falco_version }}" \
+            --branch "${{ needs.version.outputs.falco_version }}" \
             $FALCO_GIT_REPO \
             $FALCO_SOURCE
-          echo "Falco source cloned at $FALCO_SOURCE with tag: ${{ steps.version.outputs.falco_version }}"
+          echo "Falco source cloned at $FALCO_SOURCE with tag: ${{ needs.version.outputs.falco_version }}"
 
           mkdir -p $FALCO_PLUGINS_SOURCE
 
           git clone \
             --depth 1 \
-            --branch "plugins/json/v${{ steps.version.outputs.json_plugin_version }}" \
+            --branch "plugins/json/v${{ needs.version.outputs.json_plugin_version }}" \
             $FALCO_PLUGINS_GIT_REPO \
             $FALCO_PLUGINS_SOURCE/json
-          echo "Plugins source cloned at $FALCO_PLUGINS_SOURCE/json with tag: plugins/json/v${{ steps.version.outputs.json_plugin_version }}"
+          echo "Plugins source cloned at $FALCO_PLUGINS_SOURCE/json"
 
           git clone \
             --depth 1 \
-            --branch "plugins/k8saudit/v${{ steps.version.outputs.k8saudit_plugin_version }}" \
+            --branch "plugins/k8saudit/v${{ needs.version.outputs.k8saudit_plugin_version }}" \
             $FALCO_PLUGINS_GIT_REPO \
             $FALCO_PLUGINS_SOURCE/k8saudit
-          echo "Plugins source cloned at $FALCO_PLUGINS_SOURCE/k8saudit with tag: plugins/k8saudit/v${{ steps.version.outputs.k8saudit_plugin_version }}"
+          echo "Plugins source cloned at $FALCO_PLUGINS_SOURCE/k8saudit"
 
           git clone \
             --depth 1 \
-            --branch "v${{ steps.version.outputs.falcoctl_version }}" \
+            --branch "v${{ needs.version.outputs.falcoctl_version }}" \
             $FALCOCTL_GIT_REPO \
             $FALCOCTL_SOURCE
-          echo "falcoctl source cloned at $FALCOCTL_SOURCE with tag: v${{ steps.version.outputs.falcoctl_version }}"
+          echo "falcoctl source cloned at $FALCOCTL_SOURCE"
 
       - name: Setup Go
         uses: actions/setup-go@v7.1.0
@@ -92,12 +150,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             build-essential \
-            clang \
+            ca-certificates \
             cmake \
             git \
             libelf-dev \
-            linux-tools-common \
-            linux-tools-generic
+            pkg-config
+
+      - name: Download BPF skeleton
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: bpf_probe_${{ needs.version.outputs.arch }}.skel.h
+          path: /tmp
 
       - name: Build Falco binary
         run: ./.github/scripts/build-falco.sh
@@ -107,48 +170,19 @@ jobs:
 
       - name: Build falcoctl binary
         env:
-          FALCOCTL_VERSION: ${{ steps.version.outputs.falcoctl_version }}
+          FALCOCTL_VERSION: ${{ needs.version.outputs.falcoctl_version }}
         run: ./.github/scripts/build-falcoctl.sh
 
-      - name: Prepare artifacts
-        run: |
-          mkdir -p \
-            $ARTIFACT_ROOT/etc/falco/rules.d \
-            $ARTIFACT_ROOT/etc/falco/default_rules \
-            $ARTIFACT_ROOT/usr/bin \
-            $ARTIFACT_ROOT/usr/share/falco/plugins
-
-          cp $FALCO_SOURCE/rules/falco_rules.yaml $ARTIFACT_ROOT/etc/falco/default_rules/
-          cp $FALCO_SOURCE/build/userspace/falco/falco $ARTIFACT_ROOT/usr/bin/falco
-          cp $FALCOCTL_SOURCE/falcoctl $ARTIFACT_ROOT/usr/bin/falcoctl
-          chmod +x $ARTIFACT_ROOT/usr/bin/falco $ARTIFACT_ROOT/usr/bin/falcoctl
-          cp $FALCO_SOURCE/build/container_plugin-prefix/src/container_plugin/libcontainer.so $ARTIFACT_ROOT/usr/share/falco/plugins
-
-          cp $FALCO_PLUGINS_SOURCE/k8saudit/plugins/k8saudit/rules/*.yaml $ARTIFACT_ROOT/etc/falco/default_rules
-          cp $FALCO_PLUGINS_SOURCE/json/plugins/json/libjson.so $ARTIFACT_ROOT/usr/share/falco/plugins
-          cp $FALCO_PLUGINS_SOURCE/k8saudit/plugins/k8saudit/libk8saudit.so $ARTIFACT_ROOT/usr/share/falco/plugins
-
-          $ARTIFACT_ROOT/usr/bin/falcoctl version
-
-      - name: Create tarball
-        run: |
-          TARBALL=falco-${{ steps.version.outputs.falco_version }}-${{ steps.version.outputs.arch }}.tar.gz
-
-          cd $ARTIFACT_ROOT
-          tar -czf $TARBALL *
-
-          # Ensure both binaries are present in the released tarball
-          tar -tzf $TARBALL | sort
-          tar -tzf $TARBALL | grep -q '^usr/bin/falco$'
-          tar -tzf $TARBALL | grep -q '^usr/bin/falcoctl$'
-
-          # Move to back to workspace for upload
-          mv $TARBALL ${{ github.workspace }}/
+      - name: Package artifacts
+        env:
+          ARCH: ${{ needs.version.outputs.arch }}
+          FALCO_VERSION: ${{ needs.version.outputs.falco_version }}
+          OUTPUT_DIR: ${{ github.workspace }}
+        run: ./.github/scripts/package-falco.sh
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: falco-${{ steps.version.outputs.falco_version }}-${{ steps.version.outputs.arch }}
-          path: |
-            falco-*.tar.gz
+          name: falco-${{ needs.version.outputs.falco_version }}-${{ needs.version.outputs.arch }}
+          path: falco-*.tar.gz
           retention-days: 30

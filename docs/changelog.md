@@ -8,6 +8,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Each revision is versioned by the date of the revision.
 
+## 2026-12-02
+
+### Fixed
+
+- Advertise Falcosidekick's configured HTTP port behind ingress and its dedicated port 2810 when TLS is enabled for metrics and health checks. Keep scrape jobs correct on late metrics relation joins, charm upgrades, and unchanged workload configuration. Apply the charm-managed health check on upgrade even when the workload configuration and certificate are unchanged, and remove the rock's static port-2801 check so it cannot restart the workload under TLS.
+
+## 2026-12-01
+
+### Added
+
+- Add Ubuntu 22.04 LTS and Ubuntu 26.04 LTS AMD64 builds of the Falco machine charm alongside Ubuntu 24.04 LTS. Integration tests cover deployment on all three bases with Juju 3.6, authenticated OCI rule fetching and updates on Ubuntu 24.04 LTS, and Juju 4.1 on Ubuntu 24.04 LTS. The portable Falco binary artifact uses a prebuilt BPF skeleton so the same release runs across all supported bases.
+
+### Changed
+
+- Run the Falcosidekick rock and its workload service as a non-root user, with private TLS keys readable only by that user.
+- Move the Falcosidekick Kubernetes charm and workload rock to an Ubuntu 26.04 LTS base, with one AMD64 build of each and TLS and ingress integration coverage.
+
+### Fixed
+
+- Build Falco's modern eBPF probe with Clang 19 to avoid verifier-limit failures observed with Clang 18 and 20 on the Ubuntu 26.04 LTS kernel 7.0.
+
+### Changed
+
+- Rewrote the security overview with the security model and trust boundaries, risks and recommended
+  practices, data handling, and security support information.
+
 ## 2026-11-23
 
 ### Added
@@ -19,7 +45,7 @@ Each revision is versioned by the date of the revision.
 
 ### Added
 
-- Pass Juju model proxy settings (`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`) to the Falco systemd service through a root-only environment file, so the HTTP output works behind an egress proxy without exposing credentials in the unit file.
+- Pass Juju model proxy settings (`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`) to the Falco `systemd` service through a root-only environment file, so the HTTP output works behind an egress proxy without exposing credentials in the unit file.
 
 ## 2026-10-19
 
@@ -133,7 +159,7 @@ Comprehensive documentation overhaul following Diátaxis framework.
 
 ### Changed
 
-- Updated repository documentation (e.g. README.md, CONTRIBUTING.md) to reflect new structure
+- Updated repository documentation (such as README.md and CONTRIBUTING.md) to reflect new structure
 - Move how-to/back-up-restore.md to docs/reference/back-up-restore.md
 
 ## 2026-01-28

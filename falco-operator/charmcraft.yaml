@@ -21,7 +21,9 @@ links:
   source: https://github.com/canonical/falco-operators
 
 platforms:
+  ubuntu@22.04:amd64:
   ubuntu@24.04:amd64:
+  ubuntu@26.04:amd64:
 
 subordinate: true
 
@@ -35,6 +37,7 @@ parts:
     plugin: uv
     build-packages:
       - git
+      - python3-venv
     build-snaps:
       - astral-uv
     build-environment:

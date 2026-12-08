@@ -24,7 +24,7 @@ FALCOSIDEKICK_K8S = "falcosidekick-k8s"
 DEPLOY_TIMEOUT = 10 * 60
 
 
-def test_deploy_charms(juju: jubilant.Juju, charm: str, charm_resource_images: dict):
+def test_deploy_charms(juju: jubilant.Juju, charm: str, charm_resource_images: dict, base: str):
     """
     Arrange: Deploy falcosidekick charm.
     Act: Wait for deployment to settle.
@@ -35,6 +35,7 @@ def test_deploy_charms(juju: jubilant.Juju, charm: str, charm_resource_images: d
         charm,
         resources=charm_resource_images["falcosidekick-k8s"],
         app=FALCOSIDEKICK_K8S,
+        base=base,
     )
     logger.info("Deploying %s", GRAFANA_AGENT_K8S)
     juju.deploy(
@@ -70,6 +71,24 @@ def test_deploy_charms(juju: jubilant.Juju, charm: str, charm_resource_images: d
 
     assert FALCOSIDEKICK_K8S in status.apps
     assert status.apps[FALCOSIDEKICK_K8S].app_status.current == "active"
+
+
+def test_workload_runs_without_root(juju: jubilant.Juju):
+    """The Falcosidekick process runs with non-root user and group credentials."""
+    status = juju.status()
+    for unit in status.get_units(FALCOSIDEKICK_K8S):
+        os_release = juju.ssh(unit, "cat /etc/os-release", container="falcosidekick")
+        assert 'VERSION_ID="26.04"' in os_release, os_release
+        output = juju.ssh(
+            unit,
+            "for proc in /proc/[0-9]*; do "
+            '[ "$(cat "$proc/comm" 2>/dev/null)" = falcosidekick ] || continue; '
+            'grep -E "^(Uid|Gid):" "$proc/status"; done',
+            container="falcosidekick",
+        )
+        credentials = [int(value) for line in output.splitlines() for value in line.split()[1:]]
+        assert credentials, "No Falcosidekick process found"
+        assert all(value != 0 for value in credentials), output
 
 
 def test_config_change_valid_port(juju: jubilant.Juju):
