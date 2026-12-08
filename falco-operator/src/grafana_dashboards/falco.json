@@ -237,9 +237,9 @@
             "uid": "${prometheusds}"
           },
           "editorMode": "code",
-          "expr": "max by (instance) (up{juju_charm=\"falco\", juju_model=~\"$juju_model\"})",
+          "expr": "max by (juju_model, juju_model_uuid, juju_application, juju_unit) (up{juju_charm=\"falco\", juju_model=~\"$juju_model\"})",
           "instant": true,
-          "legendFormat": "{{instance}}",
+          "legendFormat": "{{juju_model}} / {{juju_unit}}",
           "range": false,
           "refId": "A"
         }
