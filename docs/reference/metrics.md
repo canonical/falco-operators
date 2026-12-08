@@ -34,9 +34,6 @@ charm's default `/var/log/**/*log` file log receiver collect the follower logs w
 receiver. The file contains only `falcoctl` program output; systemd unit lifecycle messages remain
 in journald.
 
-The charm does not ship alert rules for these logs. Operators can add their own Grafana or Loki
-alert rules against the `filename` label exposed by the OpenTelemetry Collector file log receiver.
-
 ## Falcosidekick K8s operator
 
 The Falcosidekick K8s operator provides metrics through the `metrics-endpoint` relation:
