@@ -26,14 +26,16 @@ systemd panels use the `node_exporter` `node_systemd_unit_state` metric collecte
 agent.
 
 If the `falcoctl` follower stops while existing rules are still present, the unit stays `active`
-and Falco continues enforcing the retained rules; the dashboard shows the follower as down. This
-change does not add alert rules for that condition.
+and Falco continues enforcing the retained rules; the dashboard shows the follower as down.
 
 The charm writes `falcoctl` logs to `/var/log/falcoctl-rules-follow.log` through a systemd
 drop-in and configures log rotation for that file. This lets the OpenTelemetry Collector machine
 charm's default `/var/log/**/*log` file log receiver collect the follower logs without a custom
 receiver. The file contains only `falcoctl` program output; systemd unit lifecycle messages remain
 in journald.
+
+A Loki warning alert (`FalcoctlRulesFollowError`) matches `ERROR`/`FATAL` entries in that file
+using the `filename` label exposed by the OpenTelemetry Collector file log receiver.
 
 ## Falcosidekick K8s operator
 

@@ -50,6 +50,19 @@ FALCO_WEBSERVER_PORT = 8765
 FALCO_HEALTHZ_PATH = "/healthz"
 FALCOCTL_LOG_FILE = Path("/var/log/falcoctl-rules-follow.log")
 LOGROTATE_DIR = Path("/etc/logrotate.d")
+FALCOCTL_LOGGING_DROPIN = f"""[Service]
+StandardOutput=append:{FALCOCTL_LOG_FILE}
+StandardError=append:{FALCOCTL_LOG_FILE}
+"""
+FALCOCTL_LOGROTATE_CONFIG = f"""{FALCOCTL_LOG_FILE} {{
+    weekly
+    rotate 4
+    compress
+    missingok
+    notifempty
+    copytruncate
+}}
+"""
 OCI_RULES_STARTUP_TIMEOUT = 60
 
 TEMPLATE_DIR = "src/templates"
@@ -539,29 +552,21 @@ class FalcoOciRules:
             removed = True
         return removed
 
+    @staticmethod
+    def _write_file(path: Path, content: str) -> bool:
+        """Write a file if its content changed, creating parent directories."""
+        previous_content = path.read_text(encoding="utf-8") if path.exists() else None
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+        return previous_content != content
+
     def _render_logging_dropin(self) -> bool:
         """Render the systemd drop-in that redirects falcoctl logs to a file."""
-        previous_content = (
-            self.logging_dropin_file.read_text(encoding="utf-8")
-            if self.logging_dropin_file.exists()
-            else None
-        )
-        template = Template(
-            "falcoctl-logging.conf.j2",
-            self.logging_dropin_file,
-            {"log_file": str(FALCOCTL_LOG_FILE)},
-        )
-        template.install()
-        return self.logging_dropin_file.read_text(encoding="utf-8") != previous_content
+        return self._write_file(self.logging_dropin_file, FALCOCTL_LOGGING_DROPIN)
 
     def _render_logrotate(self) -> None:
         """Render the logrotate configuration for the falcoctl log file."""
-        template = Template(
-            "falcoctl-logrotate.j2",
-            self.logrotate_file,
-            {"log_file": str(FALCOCTL_LOG_FILE)},
-        )
-        template.install()
+        self._write_file(self.logrotate_file, FALCOCTL_LOGROTATE_CONFIG)
 
     def _render_service_file(self, oci_ref: str, follow_interval: str) -> bool:
         """Render the falcoctl follow systemd unit.
