@@ -2,7 +2,7 @@
   "annotations": {
     "list": []
   },
-  "description": "Falco runtime security metrics and falcoctl rules follower service status.",
+  "description": "Falco runtime security metrics and metrics target health.",
   "editable": true,
   "graphTooltip": 0,
   "links": [],
@@ -14,6 +14,15 @@
       },
       "fieldConfig": {
         "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "center",
+            "cellOptions": {
+              "type": "color-background"
+            }
+          },
           "mappings": [
             {
               "options": {
@@ -43,32 +52,67 @@
                 "value": 1
               }
             ]
-          },
-          "unit": "none"
+          }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Target"
+            },
+            "properties": [
+              {
+                "id": "custom.align",
+                "value": "left"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto"
+                }
+              },
+              {
+                "id": "color.mode",
+                "value": "none"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
-        "h": 5,
-        "w": 24,
+        "h": 6,
+        "w": 6,
         "x": 0,
         "y": 0
       },
       "id": 3,
       "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
           "fields": "",
-          "values": false
+          "reducer": [
+            "sum"
+          ],
+          "show": false
         },
-        "textMode": "auto",
-        "wideLayout": true
+        "showHeader": true
       },
       "targets": [
         {
@@ -77,15 +121,32 @@
             "uid": "${prometheusds}"
           },
           "editorMode": "code",
-          "expr": "max by (juju_model, juju_model_uuid, juju_application, juju_unit) (up{juju_charm=\"falco\", juju_model=~\"$juju_model\"})",
+          "expr": "label_join(max by (juju_model, juju_unit) (up{juju_charm=\"falco\", juju_model=~\"$juju_model\"}), \"target\", \" / \", \"juju_model\", \"juju_unit\")",
+          "format": "table",
           "instant": true,
-          "legendFormat": "{{juju_model}} / {{juju_unit}}",
           "range": false,
           "refId": "A"
         }
       ],
       "title": "Falco metrics target",
-      "type": "stat"
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "juju_model": true,
+              "juju_unit": true
+            },
+            "renameByName": {
+              "target": "Target",
+              "Value": "Status",
+              "Value #A": "Status"
+            }
+          }
+        }
+      ],
+      "type": "table"
     },
     {
       "datasource": {
@@ -142,10 +203,10 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 5
+        "h": 6,
+        "w": 9,
+        "x": 6,
+        "y": 0
       },
       "id": 4,
       "options": {
@@ -231,10 +292,10 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 5
+        "h": 6,
+        "w": 9,
+        "x": 15,
+        "y": 0
       },
       "id": 5,
       "options": {
@@ -323,7 +384,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 13
+        "y": 6
       },
       "id": 6,
       "options": {
@@ -371,7 +432,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 13
+        "y": 6
       },
       "id": 7,
       "options": {
@@ -418,7 +479,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 21
+        "y": 14
       },
       "id": 8,
       "options": {
