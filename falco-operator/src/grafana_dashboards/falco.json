@@ -50,168 +50,8 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 8,
+        "w": 24,
         "x": 0,
-        "y": 0
-      },
-      "id": 1,
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "auto",
-        "wideLayout": true
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${prometheusds}"
-          },
-          "editorMode": "code",
-          "expr": "max by (instance) (node_systemd_unit_state{name=\"falco.service\", state=\"active\", juju_model=~\"$juju_model\"})",
-          "instant": true,
-          "legendFormat": "{{instance}}",
-          "range": false,
-          "refId": "A"
-        }
-      ],
-      "title": "Falco service",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${prometheusds}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "mappings": [
-            {
-              "options": {
-                "0": {
-                  "color": "red",
-                  "index": 0,
-                  "text": "Down"
-                },
-                "1": {
-                  "color": "green",
-                  "index": 1,
-                  "text": "Up"
-                }
-              },
-              "type": "value"
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 1
-              }
-            ]
-          },
-          "unit": "none"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 5,
-        "w": 8,
-        "x": 8,
-        "y": 0
-      },
-      "id": 2,
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "auto",
-        "wideLayout": true
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${prometheusds}"
-          },
-          "editorMode": "code",
-          "expr": "max by (instance) (node_systemd_unit_state{name=\"falcoctl-rules-follow.service\", state=\"active\", juju_model=~\"$juju_model\"})",
-          "instant": true,
-          "legendFormat": "{{instance}}",
-          "range": false,
-          "refId": "A"
-        }
-      ],
-      "title": "falcoctl rules follower",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${prometheusds}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "mappings": [
-            {
-              "options": {
-                "0": {
-                  "color": "red",
-                  "index": 0,
-                  "text": "Down"
-                },
-                "1": {
-                  "color": "green",
-                  "index": 1,
-                  "text": "Up"
-                }
-              },
-              "type": "value"
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 1
-              }
-            ]
-          },
-          "unit": "none"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 5,
-        "w": 8,
-        "x": 16,
         "y": 0
       },
       "id": 3,
@@ -515,21 +355,42 @@
       "type": "timeseries"
     },
     {
-      "datasource": {"type": "prometheus", "uid": "${prometheusds}"},
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prometheusds}"
+      },
       "description": "Resident memory used by each Falco process, displayed in MiB.",
       "fieldConfig": {
-        "defaults": {"unit": "mbytes", "min": 0},
+        "defaults": {
+          "unit": "mbytes",
+          "min": 0
+        },
         "overrides": []
       },
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 13},
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
       "id": 7,
       "options": {
-        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
-        "tooltip": {"mode": "multi", "sort": "desc"}
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
       },
       "targets": [
         {
-          "datasource": {"type": "prometheus", "uid": "${prometheusds}"},
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prometheusds}"
+          },
           "editorMode": "code",
           "expr": "max by (juju_model, juju_unit) (falcosecurity_falco_memory_rss_bytes{juju_charm=\"falco\", juju_model=~\"$juju_model\"}) / 1024 / 1024",
           "legendFormat": "{{juju_model}} / {{juju_unit}}",
@@ -541,21 +402,42 @@
       "type": "timeseries"
     },
     {
-      "datasource": {"type": "prometheus", "uid": "${prometheusds}"},
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prometheusds}"
+      },
       "description": "Captured syscall events per second, including events that do not match a rule.",
       "fieldConfig": {
-        "defaults": {"unit": "eps", "min": 0},
+        "defaults": {
+          "unit": "eps",
+          "min": 0
+        },
         "overrides": []
       },
-      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 21},
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 21
+      },
       "id": 8,
       "options": {
-        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
-        "tooltip": {"mode": "multi", "sort": "desc"}
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
       },
       "targets": [
         {
-          "datasource": {"type": "prometheus", "uid": "${prometheusds}"},
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prometheusds}"
+          },
           "editorMode": "code",
           "expr": "max by (juju_model, juju_unit) (rate(falcosecurity_scap_n_evts_total{juju_charm=\"falco\", juju_model=~\"$juju_model\"}[5m]))",
           "legendFormat": "{{juju_model}} / {{juju_unit}}",

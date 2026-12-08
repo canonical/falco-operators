@@ -267,20 +267,20 @@ def test_logging_dropin_change_keeps_retained_rules(mock_systemd, mock_falco_lay
 
     oci_rules.configure("robot", "token", "quay.io/org/falco-rules:latest")
     rule_file = mock_falco_layout.rules_dir / "oci-rule.yaml"
-    assert rule_file.exists()
+    rule_file.write_text("retained rule", encoding="utf-8")
 
     # Force the drop-in to differ from the rendered template.
     oci_rules.logging_dropin_file.write_text("[Service]\n", encoding="utf-8")
 
     mock_systemd.reset_mock()
     mock_systemd.service_running.return_value = True
-    mock_systemd.service_restart.side_effect = lambda _: _simulate_follow_rule(oci_rules)
+    mock_systemd.service_restart.side_effect = OciRulesError("restart failed")
 
     oci_rules.configure("robot", "token", "quay.io/org/falco-rules:latest")
 
     mock_systemd.service_stop.assert_not_called()
     mock_systemd.service_restart.assert_called_with(oci_rules.service_name)
-    assert rule_file.exists()
+    assert rule_file.read_text(encoding="utf-8") == "retained rule"
 
 
 def test_configure_rejects_invalid_reference(mock_falco_layout, tmp_path):

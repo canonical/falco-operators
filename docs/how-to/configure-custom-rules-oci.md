@@ -95,7 +95,8 @@ the installation. If the rules are installed, the unit returns to active automat
 - The unit is blocked with `Failed configuring Falco`: check the unit logs for the configuration
   error.
 - If `falcoctl-rules-follow` fails but managed rules are already present, the charm keeps the
-  existing rules and logs a warning instead of blocking. Registry update errors remain available with
-  `journalctl -u falcoctl-rules-follow`.
+  existing rules and logs a warning instead of blocking. New `falcoctl` program logs are written to
+  `/var/log/falcoctl-rules-follow.log`; use `journalctl -u falcoctl-rules-follow` for systemd
+  lifecycle messages.
 - `falcoctl-rules-follow` is not running: check `systemctl status falcoctl-rules-follow` and the
   service logs. The service needs Falco's version endpoint on `127.0.0.1:8765` to be available.
