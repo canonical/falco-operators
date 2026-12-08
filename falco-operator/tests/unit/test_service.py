@@ -250,36 +250,6 @@ def test_configure_force_restart_restarts_unchanged_service(
     mock_systemd.service_restart.assert_called_with(oci_rules.service_name)
 
 
-@patch("service.systemd")
-def test_service_only_change_keeps_retained_rules(mock_systemd, mock_falco_layout, tmp_path):
-    """Test that a unit-file-only change restarts the follower without clearing rules."""
-    oci_rules = _manager(mock_falco_layout, tmp_path)
-    mock_systemd.service_running.return_value = False
-    mock_systemd.service_restart.side_effect = lambda _: _simulate_follow_rule(oci_rules)
-
-    oci_rules.configure("robot", "token", "quay.io/org/falco-rules:latest")
-    rule_file = mock_falco_layout.rules_dir / "oci-rule.yaml"
-    assert rule_file.exists()
-
-    # Simulate a logging-only unit change by altering the rendered service file.
-    oci_rules.service_file.write_text(
-        oci_rules.service_file.read_text(encoding="utf-8").replace(
-            "--startup-behavior immediate", "--startup-behavior immediate --log-level debug"
-        ),
-        encoding="utf-8",
-    )
-
-    mock_systemd.reset_mock()
-    mock_systemd.service_running.return_value = True
-    mock_systemd.service_restart.side_effect = lambda _: _simulate_follow_rule(oci_rules)
-
-    oci_rules.configure("robot", "token", "quay.io/org/falco-rules:latest")
-
-    mock_systemd.service_stop.assert_not_called()
-    mock_systemd.service_restart.assert_called_with(oci_rules.service_name)
-    assert rule_file.exists()
-
-
 def test_configure_rejects_invalid_reference(mock_falco_layout, tmp_path):
     """Test that references without a registry or repository are rejected."""
     oci_rules = _manager(mock_falco_layout, tmp_path)

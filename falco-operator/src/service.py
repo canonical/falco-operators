@@ -432,7 +432,6 @@ class FalcoOciRules:
 
         registry = _registry_from_oci_ref(oci_ref)
         state_missing = not self.oci_rules_dir.exists()
-        previous_oci_ref = self._configured_oci_ref()
         try:
             self.oci_rules_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
             # mkdir applies the umask and does not change an existing directory, so enforce
@@ -445,16 +444,13 @@ class FalcoOciRules:
         except OSError as e:
             raise OciRulesError(f"Unable to prepare OCI rules directory: {e}") from e
 
-        # Reinstall from scratch when credentials or the artifact reference changed, the
-        # state directory disappeared, or no managed rules are present. A unit-only change
-        # (for example logging options) only needs a restart.
-        oci_ref_changed = previous_oci_ref != oci_ref
+        # Reinstall from scratch when the unit or credentials changed, the state directory
+        # disappeared, or no managed rules are present.
         service_running = systemd.service_running(self.service_name)
         rules_missing = not self._rule_files()
-        reset_required = config_changed or state_missing or rules_missing or oci_ref_changed
-        restart_required = (
-            reset_required or service_changed or force_restart or not service_running
-        )
+        reset_required = service_changed or config_changed or state_missing or rules_missing
+        # A stopped follower or proxy change only needs a restart; keep existing rules.
+        restart_required = reset_required or force_restart or not service_running
 
         if reset_required:
             if service_running:
@@ -518,15 +514,6 @@ class FalcoOciRules:
             rule_file.unlink()
             removed = True
         return removed
-
-    def _configured_oci_ref(self) -> str:
-        """Return the OCI reference from the currently rendered service file."""
-        if not self.service_file.exists():
-            return ""
-        for line in self.service_file.read_text(encoding="utf-8").splitlines():
-            if line.startswith("ExecStart="):
-                return line.rsplit(" ", 1)[-1]
-        return ""
 
     def _render_service_file(self, oci_ref: str, follow_interval: str) -> bool:
         """Render the falcoctl follow systemd unit.
