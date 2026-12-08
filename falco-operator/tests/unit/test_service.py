@@ -179,7 +179,11 @@ def test_no_proxy_environment_when_unset(mock_falco_layout, tmp_path, existing_f
 
 def _manager(falco_layout, systemd_service_dir):
     """Create a manager with a service file in a temporary directory."""
-    manager = FalcoOciRules(falco_layout, systemd_service_dir=systemd_service_dir)
+    manager = FalcoOciRules(
+        falco_layout,
+        systemd_service_dir=systemd_service_dir,
+        logrotate_dir=systemd_service_dir / "logrotate.d",
+    )
     manager.startup_timeout = 0
     return manager
 
@@ -210,6 +214,10 @@ def test_configure_creates_service_and_installs_rules(mock_systemd, mock_falco_l
     assert "--every 1h" in service_content
     assert "--falco-versions http://127.0.0.1:8765/versions" in service_content
     assert "quay.io/org/falco-rules:latest" in service_content
+    assert "StandardOutput=append:/var/log/falcoctl-rules-follow.log" in (
+        oci_rules.logging_dropin_file.read_text()
+    )
+    assert "copytruncate" in oci_rules.logrotate_file.read_text()
     mock_systemd.service_enable.assert_called_with(oci_rules.service_name)
     mock_systemd.service_restart.assert_called_with(oci_rules.service_name)
 
@@ -248,6 +256,31 @@ def test_configure_force_restart_restarts_unchanged_service(
 
     mock_systemd.service_stop.assert_not_called()
     mock_systemd.service_restart.assert_called_with(oci_rules.service_name)
+
+
+@patch("service.systemd")
+def test_logging_dropin_change_keeps_retained_rules(mock_systemd, mock_falco_layout, tmp_path):
+    """Test that a logging drop-in change restarts the follower without clearing rules."""
+    oci_rules = _manager(mock_falco_layout, tmp_path)
+    mock_systemd.service_running.return_value = False
+    mock_systemd.service_restart.side_effect = lambda _: _simulate_follow_rule(oci_rules)
+
+    oci_rules.configure("robot", "token", "quay.io/org/falco-rules:latest")
+    rule_file = mock_falco_layout.rules_dir / "oci-rule.yaml"
+    assert rule_file.exists()
+
+    # Force the drop-in to differ from the rendered template.
+    oci_rules.logging_dropin_file.write_text("[Service]\n", encoding="utf-8")
+
+    mock_systemd.reset_mock()
+    mock_systemd.service_running.return_value = True
+    mock_systemd.service_restart.side_effect = lambda _: _simulate_follow_rule(oci_rules)
+
+    oci_rules.configure("robot", "token", "quay.io/org/falco-rules:latest")
+
+    mock_systemd.service_stop.assert_not_called()
+    mock_systemd.service_restart.assert_called_with(oci_rules.service_name)
+    assert rule_file.exists()
 
 
 def test_configure_rejects_invalid_reference(mock_falco_layout, tmp_path):

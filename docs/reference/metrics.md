@@ -29,6 +29,12 @@ If the `falcoctl` follower stops while existing rules are still present, the uni
 and Falco continues enforcing the retained rules; the dashboard shows the follower as down. This
 change does not add alert rules for that condition.
 
+The charm writes `falcoctl` logs to `/var/log/falcoctl-rules-follow.log` through a systemd
+drop-in and configures log rotation for that file. This lets the OpenTelemetry Collector machine
+charm's default `/var/log/**/*log` file log receiver collect the follower logs without a custom
+receiver. The file contains only `falcoctl` program output; systemd unit lifecycle messages remain
+in journald.
+
 ## Falcosidekick K8s operator
 
 The Falcosidekick K8s operator provides metrics through the `metrics-endpoint` relation:

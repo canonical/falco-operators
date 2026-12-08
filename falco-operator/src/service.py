@@ -48,6 +48,8 @@ FALCO_SERVICE_NAME = "falco"
 FALCOCTL_FOLLOW_SERVICE_NAME = "falcoctl-rules-follow"
 FALCO_WEBSERVER_PORT = 8765
 FALCO_HEALTHZ_PATH = "/healthz"
+FALCOCTL_LOG_FILE = Path("/var/log/falcoctl-rules-follow.log")
+LOGROTATE_DIR = Path("/etc/logrotate.d")
 OCI_RULES_STARTUP_TIMEOUT = 60
 
 TEMPLATE_DIR = "src/templates"
@@ -354,15 +356,21 @@ class FalcoOciRules:
         self,
         falco_layout: FalcoLayout,
         systemd_service_dir: Path = SYSTEMD_SERVICE_DIR,
+        logrotate_dir: Path = LOGROTATE_DIR,
     ) -> None:
         """Initialize the OCI rules manager.
 
         Args:
             falco_layout: The Falco file layout.
             systemd_service_dir: Directory where the follow service unit is written.
+            logrotate_dir: Directory where the logrotate configuration is written.
         """
         self.falco_layout = falco_layout
         self.service_file = systemd_service_dir / f"{self.service_name}.service"
+        self.logging_dropin_file = (
+            systemd_service_dir / f"{self.service_name}.service.d" / "10-logging.conf"
+        )
+        self.logrotate_file = logrotate_dir / self.service_name
 
     @property
     def oci_rules_dir(self) -> Path:
@@ -441,6 +449,8 @@ class FalcoOciRules:
             self.tmp_dir.mkdir(parents=True, exist_ok=True)
             config_changed = self._write_config(registry, username, password)
             service_changed = self._render_service_file(oci_ref, follow_interval)
+            logging_changed = self._render_logging_dropin()
+            self._render_logrotate()
         except OSError as e:
             raise OciRulesError(f"Unable to prepare OCI rules directory: {e}") from e
 
@@ -449,8 +459,11 @@ class FalcoOciRules:
         service_running = systemd.service_running(self.service_name)
         rules_missing = not self._rule_files()
         reset_required = service_changed or config_changed or state_missing or rules_missing
-        # A stopped follower or proxy change only needs a restart; keep existing rules.
-        restart_required = reset_required or force_restart or not service_running
+        # A stopped follower, a logging drop-in, or a proxy change only needs a restart;
+        # keep existing rules.
+        restart_required = (
+            reset_required or force_restart or logging_changed or not service_running
+        )
 
         if reset_required:
             if service_running:
@@ -468,7 +481,7 @@ class FalcoOciRules:
             shutil.rmtree(self.tmp_dir, ignore_errors=True)
             self.tmp_dir.mkdir(parents=True, exist_ok=True)
 
-        if service_changed:
+        if service_changed or logging_changed:
             systemd.daemon_reload()
 
         systemd.service_enable(self.service_name)
@@ -484,6 +497,15 @@ class FalcoOciRules:
             True if anything was removed.
         """
         removed = False
+        dropin_removed = False
+        if self.logging_dropin_file.exists():
+            self.logging_dropin_file.unlink()
+            dropin_removed = True
+            removed = True
+        if self.logrotate_file.exists():
+            self.logrotate_file.unlink()
+            removed = True
+
         # Only clear managed rules when OCI rules may have been installed, so removing the
         # OCI source does not delete rules managed by the git source.
         oci_configured = self.has_oci_state()
@@ -493,6 +515,8 @@ class FalcoOciRules:
             self.service_file.unlink()
             systemd.daemon_reload()
             removed = True
+        elif dropin_removed:
+            systemd.daemon_reload()
 
         if oci_configured:
             removed = self._clear_rules() or removed
@@ -514,6 +538,30 @@ class FalcoOciRules:
             rule_file.unlink()
             removed = True
         return removed
+
+    def _render_logging_dropin(self) -> bool:
+        """Render the systemd drop-in that redirects falcoctl logs to a file."""
+        previous_content = (
+            self.logging_dropin_file.read_text(encoding="utf-8")
+            if self.logging_dropin_file.exists()
+            else None
+        )
+        template = Template(
+            "falcoctl-logging.conf.j2",
+            self.logging_dropin_file,
+            {"log_file": str(FALCOCTL_LOG_FILE)},
+        )
+        template.install()
+        return self.logging_dropin_file.read_text(encoding="utf-8") != previous_content
+
+    def _render_logrotate(self) -> None:
+        """Render the logrotate configuration for the falcoctl log file."""
+        template = Template(
+            "falcoctl-logrotate.j2",
+            self.logrotate_file,
+            {"log_file": str(FALCOCTL_LOG_FILE)},
+        )
+        template.install()
 
     def _render_service_file(self, oci_ref: str, follow_interval: str) -> bool:
         """Render the falcoctl follow systemd unit.

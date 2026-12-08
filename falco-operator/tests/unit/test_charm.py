@@ -315,7 +315,12 @@ class TestCharmConfigHandling:
         original_oci_init = service.FalcoOciRules.__init__
 
         def oci_init(self, falco_layout, systemd_service_dir=mock_charm_dir / "systemd"):
-            original_oci_init(self, falco_layout, systemd_service_dir)
+            original_oci_init(
+                self,
+                falco_layout,
+                systemd_service_dir,
+                logrotate_dir=mock_charm_dir / "logrotate.d",
+            )
 
         with (
             patch("service.systemd") as mock_systemd,
