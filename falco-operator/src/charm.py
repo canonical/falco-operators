@@ -10,7 +10,6 @@ import typing
 
 import ops
 from charms.grafana_agent.v0.cos_agent import COSAgentProvider
-from cosl.rules import AlertRules
 from pfe.interfaces.falcosidekick_http_endpoint import HttpEndpointRequirer
 
 from config import ConflictingRulesSourceError, InvalidCharmConfigError
@@ -32,21 +31,6 @@ logger = logging.getLogger(__name__)
 HTTP_ENDPOINT_RELATION_NAME = "http-endpoint"
 
 
-class FalcoCOSAgentProvider(COSAgentProvider):
-    """COS provider that keeps log rules scoped to the collector topology.
-
-    Logs are collected by the principal's COS agent and carry the collector or
-    principal topology labels, not the Falco subordinate's labels. Injecting the
-    Falco application matcher would make the log rules match nothing.
-    """
-
-    @property
-    def _log_alert_rules(self) -> dict:
-        alert_rules = AlertRules(query_type="logql")
-        alert_rules.add_path(self._logs_rules, recursive=self._recursive)
-        return alert_rules.as_dict()
-
-
 class Falco(CharmBaseWithState):
     """Falco subordinate charm.
 
@@ -64,7 +48,7 @@ class Falco(CharmBaseWithState):
             self, relation_name=HTTP_ENDPOINT_RELATION_NAME
         )
 
-        self._cos_agent = FalcoCOSAgentProvider(
+        self._cos_agent = COSAgentProvider(
             self,
             scrape_configs=[
                 {
