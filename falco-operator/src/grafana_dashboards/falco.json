@@ -74,6 +74,36 @@
               {
                 "id": "color.mode",
                 "value": "none"
+              },
+              {
+                "id": "custom.width",
+                "value": 280
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Model UUID"
+            },
+            "properties": [
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto"
+                }
+              },
+              {
+                "id": "color.mode",
+                "value": "none"
+              },
+              {
+                "id": "custom.width",
+                "value": 100
               }
             ]
           },
@@ -97,7 +127,7 @@
       },
       "gridPos": {
         "h": 6,
-        "w": 6,
+        "w": 8,
         "x": 0,
         "y": 0
       },
@@ -121,7 +151,7 @@
             "uid": "${prometheusds}"
           },
           "editorMode": "code",
-          "expr": "label_join(max by (juju_model, juju_unit) (up{juju_charm=\"falco\", juju_model=~\"$juju_model\"}), \"target\", \" / \", \"juju_model\", \"juju_unit\")",
+          "expr": "label_join(label_replace(max by (juju_model, juju_model_uuid, juju_unit) (up{juju_charm=\"falco\", juju_model=~\"$juju_model\"}), \"uuid_short\", \"$1\", \"juju_model_uuid\", \"(.{8}).*\"), \"target\", \" / \", \"juju_model\", \"juju_unit\")",
           "format": "table",
           "instant": true,
           "range": false,
@@ -136,10 +166,12 @@
             "excludeByName": {
               "Time": true,
               "juju_model": true,
+              "juju_model_uuid": true,
               "juju_unit": true
             },
             "renameByName": {
               "target": "Target",
+              "uuid_short": "Model UUID",
               "Value": "Status",
               "Value #A": "Status"
             }
@@ -204,8 +236,8 @@
       },
       "gridPos": {
         "h": 6,
-        "w": 9,
-        "x": 6,
+        "w": 8,
+        "x": 8,
         "y": 0
       },
       "id": 4,
@@ -293,8 +325,8 @@
       },
       "gridPos": {
         "h": 6,
-        "w": 9,
-        "x": 15,
+        "w": 8,
+        "x": 16,
         "y": 0
       },
       "id": 5,
@@ -453,8 +485,8 @@
             "uid": "${prometheusds}"
           },
           "editorMode": "code",
-          "expr": "max by (juju_model, juju_unit) (falcosecurity_falco_memory_rss_bytes{juju_charm=\"falco\", juju_model=~\"$juju_model\"}) / 1024 / 1024",
-          "legendFormat": "{{juju_model}} / {{juju_unit}}",
+          "expr": "label_replace(max by (juju_model, juju_model_uuid, juju_unit) (falcosecurity_falco_memory_rss_bytes{juju_charm=\"falco\", juju_model=~\"$juju_model\"}) / 1024 / 1024, \"uuid_short\", \"$1\", \"juju_model_uuid\", \"(.{8}).*\")",
+          "legendFormat": "{{juju_model}} / {{juju_unit}} ({{uuid_short}})",
           "range": true,
           "refId": "A"
         }
@@ -500,8 +532,8 @@
             "uid": "${prometheusds}"
           },
           "editorMode": "code",
-          "expr": "max by (juju_model, juju_unit) (rate(falcosecurity_scap_n_evts_total{juju_charm=\"falco\", juju_model=~\"$juju_model\"}[5m]))",
-          "legendFormat": "{{juju_model}} / {{juju_unit}}",
+          "expr": "label_replace(max by (juju_model, juju_model_uuid, juju_unit) (rate(falcosecurity_scap_n_evts_total{juju_charm=\"falco\", juju_model=~\"$juju_model\"}[5m])), \"uuid_short\", \"$1\", \"juju_model_uuid\", \"(.{8}).*\")",
+          "legendFormat": "{{juju_model}} / {{juju_unit}} ({{uuid_short}})",
           "range": true,
           "refId": "A"
         }
