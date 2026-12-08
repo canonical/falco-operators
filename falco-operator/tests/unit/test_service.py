@@ -3,9 +3,11 @@
 
 """Unit tests for Falco service module."""
 
+import http.server
 import os
 import stat
 import subprocess
+import threading
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -33,6 +35,28 @@ from service import (
     TemplateRenderError,
 )
 from state import CharmState, CustomRulesSecret
+
+
+@pytest.fixture
+def health_server():
+    """Run a loopback HTTP server that returns 200 for every request."""
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield server.server_address[1]
+    finally:
+        server.shutdown()
+        thread.join()
 
 
 class TestTemplate:
@@ -656,16 +680,8 @@ class TestFalcoService:
             "NO_PROXY": "",
         },
     )
-    @patch("service.urllib.request.build_opener")
-    def test_check_healthy_ok_ignores_proxy_env(self, mock_build_opener):
-        """Test check_healthy builds a proxy-free opener for the loopback probe."""
-        mock_response = MagicMock()
-        mock_response.status = 200
-        mock_response.__enter__.return_value = mock_response
-        mock_opener = MagicMock()
-        mock_opener.open.return_value = mock_response
-        mock_build_opener.return_value = mock_opener
-
+    def test_check_healthy_ok_ignores_proxy_env(self, health_server):
+        """Test check_healthy bypasses proxy env vars for the loopback probe."""
         mock_config = MagicMock()
         mock_service_file = MagicMock()
         mock_proxy_env_file = MagicMock()
@@ -675,11 +691,8 @@ class TestFalcoService:
         falco_service = FalcoService(
             mock_config, mock_service_file, mock_proxy_env_file, mock_custom_setting
         )
-        assert falco_service.check_healthy() is True
-        proxy_handler = mock_build_opener.call_args.args[0]
-        assert isinstance(proxy_handler, service.urllib.request.ProxyHandler)
-        assert proxy_handler.proxies == {}
-        mock_opener.open.assert_called_once_with("http://127.0.0.1:8765/healthz", timeout=5)
+        with patch.object(service, "FALCO_WEBSERVER_PORT", health_server):
+            assert falco_service.check_healthy() is True
 
     @patch("service.urllib.request.build_opener")
     @patch("service.time.sleep")
