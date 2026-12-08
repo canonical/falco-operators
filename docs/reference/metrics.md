@@ -32,7 +32,7 @@ The charm writes `falcoctl` logs to `/var/log/falcoctl-rules-follow.log` through
 drop-in and configures log rotation for that file. This lets the OpenTelemetry Collector machine
 charm's default `/var/log/**/*log` file log receiver collect the follower logs without a custom
 receiver. The file contains only `falcoctl` program output; systemd unit lifecycle messages remain
-in journald.
+in `journald`.
 
 ## Falcosidekick K8s operator
 
