@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Each revision is versioned by the date of the revision.
 
+## 2026-12-03
+
+### Added
+
+- Poll Falco's `/healthz` endpoint during `update-status` and report the unit as `blocked` when Falco is running but not serving requests.
+- Write `falcoctl` logs to `/var/log/falcoctl-rules-follow.log` through a systemd drop-in and rotate them, so the OpenTelemetry Collector file log receiver can collect them without modifying the follower unit.
+- Add a Falco Runtime Grafana dashboard with the Falco metrics target, rule matches, resident memory and captured system call event rates. Rename the separate Falcosidekick dashboard to Falcosidekick to distinguish the two.
+
 ## 2026-12-02
 
 ### Fixed

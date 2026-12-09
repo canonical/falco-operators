@@ -3,9 +3,12 @@
 
 """Unit tests for Falco service module."""
 
+import functools
+import http.server
 import os
 import stat
 import subprocess
+import threading
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -179,7 +182,11 @@ def test_no_proxy_environment_when_unset(mock_falco_layout, tmp_path, existing_f
 
 def _manager(falco_layout, systemd_service_dir):
     """Create a manager with a service file in a temporary directory."""
-    manager = FalcoOciRules(falco_layout, systemd_service_dir=systemd_service_dir)
+    manager = FalcoOciRules(
+        falco_layout,
+        systemd_service_dir=systemd_service_dir,
+        logrotate_dir=systemd_service_dir / "logrotate.d",
+    )
     manager.startup_timeout = 0
     return manager
 
@@ -210,6 +217,10 @@ def test_configure_creates_service_and_installs_rules(mock_systemd, mock_falco_l
     assert "--every 1h" in service_content
     assert "--falco-versions http://127.0.0.1:8765/versions" in service_content
     assert "quay.io/org/falco-rules:latest" in service_content
+    assert "StandardOutput=append:/var/log/falcoctl-rules-follow.log" in (
+        oci_rules.logging_dropin_file.read_text()
+    )
+    assert "copytruncate" in oci_rules.logrotate_file.read_text()
     mock_systemd.service_enable.assert_called_with(oci_rules.service_name)
     mock_systemd.service_restart.assert_called_with(oci_rules.service_name)
 
@@ -248,6 +259,31 @@ def test_configure_force_restart_restarts_unchanged_service(
 
     mock_systemd.service_stop.assert_not_called()
     mock_systemd.service_restart.assert_called_with(oci_rules.service_name)
+
+
+@patch("service.systemd")
+def test_logging_dropin_change_keeps_retained_rules(mock_systemd, mock_falco_layout, tmp_path):
+    """Test that a logging drop-in change restarts the follower without clearing rules."""
+    oci_rules = _manager(mock_falco_layout, tmp_path)
+    mock_systemd.service_running.return_value = False
+    mock_systemd.service_restart.side_effect = lambda _: _simulate_follow_rule(oci_rules)
+
+    oci_rules.configure("robot", "token", "quay.io/org/falco-rules:latest")
+    rule_file = mock_falco_layout.rules_dir / "oci-rule.yaml"
+    rule_file.write_text("retained rule", encoding="utf-8")
+
+    # Force the drop-in to differ from the rendered template.
+    oci_rules.logging_dropin_file.write_text("[Service]\n", encoding="utf-8")
+
+    mock_systemd.reset_mock()
+    mock_systemd.service_running.return_value = True
+    mock_systemd.service_restart.side_effect = OciRulesError("restart failed")
+
+    oci_rules.configure("robot", "token", "quay.io/org/falco-rules:latest")
+
+    mock_systemd.service_stop.assert_not_called()
+    mock_systemd.service_restart.assert_called_with(oci_rules.service_name)
+    assert rule_file.read_text(encoding="utf-8") == "retained rule"
 
 
 def test_configure_rejects_invalid_reference(mock_falco_layout, tmp_path):
@@ -613,6 +649,64 @@ class TestFalcoService:
         )
         assert service.check_active() is False
         mock_systemd.service_running.assert_called_once_with(FALCO_SERVICE_NAME)
+
+    @patch.dict(
+        os.environ,
+        {
+            "http_proxy": "http://127.0.0.1:1",
+            "HTTP_PROXY": "http://127.0.0.1:1",
+            "no_proxy": "",
+            "NO_PROXY": "",
+        },
+    )
+    def test_check_healthy_ok_ignores_proxy_env(self):
+        """Test check_healthy bypasses proxy env vars for the loopback probe."""
+        handler = functools.partial(
+            http.server.SimpleHTTPRequestHandler, directory=os.path.dirname(__file__)
+        )
+        server = http.server.HTTPServer(("127.0.0.1", 0), handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            mock_config = MagicMock()
+            mock_service_file = MagicMock()
+            mock_proxy_env_file = MagicMock()
+            mock_service_file.service_name = FALCO_SERVICE_NAME
+            mock_custom_setting = MagicMock()
+
+            falco_service = FalcoService(
+                mock_config, mock_service_file, mock_proxy_env_file, mock_custom_setting
+            )
+            with (
+                patch.object(service, "FALCO_WEBSERVER_PORT", server.server_address[1]),
+                patch.object(service, "FALCO_HEALTHZ_PATH", "/"),
+                patch.object(http.server.SimpleHTTPRequestHandler, "log_message"),
+            ):
+                assert falco_service.check_healthy() is True
+        finally:
+            server.shutdown()
+            thread.join()
+
+    @patch("service.urllib.request.build_opener")
+    @patch("service.time.sleep")
+    def test_check_healthy_unreachable(self, mock_sleep, mock_build_opener):
+        """Test check_healthy when Falco's webserver is unreachable."""
+        mock_opener = MagicMock()
+        mock_opener.open.side_effect = OSError("connection refused")
+        mock_build_opener.return_value = mock_opener
+
+        mock_config = MagicMock()
+        mock_service_file = MagicMock()
+        mock_proxy_env_file = MagicMock()
+        mock_service_file.service_name = FALCO_SERVICE_NAME
+        mock_custom_setting = MagicMock()
+
+        falco_service = FalcoService(
+            mock_config, mock_service_file, mock_proxy_env_file, mock_custom_setting
+        )
+        assert falco_service.check_healthy() is False
+        assert mock_opener.open.call_count == 3
+        assert mock_sleep.call_count == 2
 
 
 class TestUtilityFunctions:

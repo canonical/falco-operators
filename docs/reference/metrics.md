@@ -14,6 +14,24 @@ The Falco operator provides metrics through the `cos-agent` relation:
 
 Falco also ships a Prometheus alert rule for detecting when the scrape target disappears.
 
+The charm polls Falco's `/healthz` endpoint during `update-status` and reports the unit as
+`blocked` when Falco is running but not serving that endpoint. This catches hung processes that
+systemd still reports as active.
+
+The **Falco Runtime** Grafana dashboard shows the Falco metrics target, rule-match rates by
+priority, output queue drops, per-unit resident memory in MiB, and captured system call events per
+second, including events that do not match a rule. The separate Falcosidekick dashboard is titled
+**Falcosidekick**.
+
+If the `falcoctl` follower stops while existing rules are still present, the unit stays `active`
+and Falco continues enforcing the retained rules.
+
+The charm writes `falcoctl` logs to `/var/log/falcoctl-rules-follow.log` through a systemd
+drop-in and configures log rotation for that file. This lets the OpenTelemetry Collector machine
+charm's default `/var/log/**/*log` file log receiver collect the follower logs without a custom
+receiver. The file contains only `falcoctl` program output; systemd unit lifecycle messages remain
+in `journald`.
+
 ## Falcosidekick K8s operator
 
 The Falcosidekick K8s operator provides metrics through the `metrics-endpoint` relation:

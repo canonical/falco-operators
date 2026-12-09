@@ -315,11 +315,17 @@ class TestCharmConfigHandling:
         original_oci_init = service.FalcoOciRules.__init__
 
         def oci_init(self, falco_layout, systemd_service_dir=mock_charm_dir / "systemd"):
-            original_oci_init(self, falco_layout, systemd_service_dir)
+            original_oci_init(
+                self,
+                falco_layout,
+                systemd_service_dir,
+                logrotate_dir=mock_charm_dir / "logrotate.d",
+            )
 
         with (
             patch("service.systemd") as mock_systemd,
             patch.object(service.FalcoOciRules, "__init__", oci_init),
+            patch.object(service.FalcoService, "check_healthy", return_value=True),
             patch.object(
                 service.FalcoServiceFile,
                 "service_file",
@@ -397,6 +403,25 @@ class TestCharmConfigHandling:
 
         assert state_out.unit_status == ops.testing.BlockedStatus(
             "Only one of custom-config-repository and custom-rules-secret can be configured"
+        )
+
+    @patch("charm.FalcoService")
+    def test_config_changed_when_falco_unhealthy(
+        self, mock_service_class, mock_charm_dir, mock_falco_layout
+    ):
+        """Test config_changed when Falco's webserver is not healthy."""
+        mock_service = MagicMock()
+        mock_service.check_active.return_value = True
+        mock_service.check_healthy.return_value = False
+        mock_service_class.return_value = mock_service
+
+        context = ops.testing.Context(charm_type=Falco, charm_root=mock_charm_dir)
+        state_in = ops.testing.State()
+
+        state_out = context.run(context.on.config_changed(), state_in)
+
+        assert state_out.unit_status == ops.testing.BlockedStatus(
+            "Falco is not responding on /healthz"
         )
 
 
