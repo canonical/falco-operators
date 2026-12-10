@@ -9,7 +9,6 @@ from typing import Any
 import ops
 import ops.testing
 import pytest
-
 from pfe.interfaces.falcosidekick_http_endpoint._falcosidekick_http_endpoint import (
     HttpEndpointProvider,
     HttpEndpointRequirer,

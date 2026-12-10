@@ -25,16 +25,20 @@ uv tool install tox --with tox-uv
 uv tool update-shell
 ```
 
-To create a development environment, run the following code in the charm directory (not the repository root directory):
+The charms and the interface library share a
+[`uv` workspace](https://docs.astral.sh/uv/concepts/projects/workspaces/) rooted at the
+repository root. To create a development environment, run the following code in the
+repository root directory:
 
 ```bash
-uv sync --all-groups
+uv sync --all-packages --all-groups
 source .venv/bin/activate
 ```
 
 ### Test
 
-This project uses `tox` for managing test environments. There are some pre-configured environments
+This project uses `tox` for managing test environments. Run the commands below from
+the component directory (`falco-operator`). There are some pre-configured environments
 that can be used for linting and formatting code when you're preparing contributions to the charm:
 
 * ``tox``: Executes all of the basic checks and tests (``lint``, ``unit``, ``static``, and ``coverage-report``).
@@ -46,10 +50,13 @@ that can be used for linting and formatting code when you're preparing contribut
 
 ### Build the charm
 
-Build the charm in this git repository using:
+Build the charm from its directory with Charmcraft 4.5 or later and
+[monorepo support](https://canonical.com/juju/docs/charmcraft/latest/howto/pack-a-charm-in-a-monorepo/)
+enabled, so Charmcraft can access the shared workspace files:
 
 ```shell
-charmcraft pack
+cd falco-operator
+CHARMCRAFT_EXPERIMENTAL_MONOREPO=1 charmcraft pack
 ```
 
 ### Deploy

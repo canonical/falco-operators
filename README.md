@@ -20,6 +20,9 @@ falcosidekick-k8s-operator/              # Kubernetes charm deploying and managi
 
 interfaces/                              # Charm relation interface libraries used by this repository
   falcosidekick_http_endpoint/           # Interface library for the Falcosidekick HTTP endpoint relation
+
+pyproject.toml                           # Root uv workspace and shared development tooling
+uv.lock                                  # Single lock file for every workspace member
 ```
 
 ## Components

@@ -10,7 +10,6 @@ import ops
 import ops.testing
 import pytest
 from conftest import ProviderCharm, RequirerCharm
-
 from pfe.interfaces.falcosidekick_http_endpoint._falcosidekick_http_endpoint import (
     HttpEndpointInvalidDataError,
     _HttpEndpointDataModel,

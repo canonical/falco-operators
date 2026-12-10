@@ -25,16 +25,20 @@ uv tool install tox --with tox-uv
 uv tool update-shell
 ```
 
-To create a development environment, run the following code in the library directory (not the repository root directory):
+The charms and the interface library share a
+[`uv` workspace](https://docs.astral.sh/uv/concepts/projects/workspaces/) rooted at the
+repository root. To create a development environment, run the following code in the
+repository root directory:
 
 ```bash
-uv sync --all-groups
+uv sync --all-packages --all-groups
 source .venv/bin/activate
 ```
 
 ### Test
 
-This project uses `tox` for managing test environments. There are some pre-configured environments
+This project uses `tox` for managing test environments. Run the commands below from
+the component directory (`interfaces/falcosidekick_http_endpoint`). There are some pre-configured environments
 that can be used for linting and formatting code when you're preparing contributions to the library:
 
 * ``tox``: Executes all of the basic checks and tests (``lint``, ``unit``, ``static``, and ``coverage-report``).

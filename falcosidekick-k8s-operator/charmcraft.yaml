@@ -24,30 +24,21 @@ platforms:
 assumes:
   - k8s-api
 
-charm-libs:
-  - lib: loki_k8s.loki_push_api
-    version: "1"
-  - lib: traefik_k8s.ingress
-    version: "2"
-  - lib: grafana_k8s.grafana_dashboard
-    version: "0"
-  - lib: prometheus_k8s.prometheus_scrape
-    version: "0"
+# Charm libraries are vendored under lib/charms and packaged by the uv plugin:
+# - loki_k8s.loki_push_api (v1)
+# - traefik_k8s.ingress (v2)
+# - grafana_k8s.grafana_dashboard (v0)
+# - prometheus_k8s.prometheus_scrape (v0)
 
 parts:
   charm:
-    source: .
+    source: ..
+    source-subdir: falcosidekick-k8s-operator
     plugin: uv
     build-packages:
       - git
     build-snaps:
       - astral-uv
-    build-environment:
-      - UV_WORKING_DIR: falcosidekick-k8s-operator
-    override-build: |
-      craftctl default
-      cp --archive --recursive --reflink=auto $CRAFT_PART_BUILD/$UV_WORKING_DIR/src $CRAFT_PART_INSTALL/src
-      cp --archive --recursive --reflink=auto $CRAFT_PART_BUILD/$UV_WORKING_DIR/lib $CRAFT_PART_INSTALL/lib
 
 config:
   options:
