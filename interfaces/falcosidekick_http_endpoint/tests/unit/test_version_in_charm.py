@@ -5,7 +5,6 @@
 
 import ops
 import ops.testing
-
 from pfe.interfaces import falcosidekick_http_endpoint
 
 

@@ -27,25 +27,19 @@ platforms:
 
 subordinate: true
 
-charm-libs:
-  - lib: grafana_agent.cos_agent
-    version: "0"
+# Charm libraries are vendored under lib/charms and packaged by the uv plugin:
+# - grafana_agent.cos_agent (v0)
 
 parts:
   charm:
-    source: .
+    source: ..
+    source-subdir: falco-operator
     plugin: uv
     build-packages:
       - git
       - python3-venv
     build-snaps:
       - astral-uv
-    build-environment:
-      - UV_WORKING_DIR: falco-operator
-    override-build: |
-      craftctl default
-      cp --archive --recursive --reflink=auto $CRAFT_PART_BUILD/$UV_WORKING_DIR/src $CRAFT_PART_INSTALL/src
-      cp --archive --recursive --reflink=auto $CRAFT_PART_BUILD/$UV_WORKING_DIR/lib $CRAFT_PART_INSTALL/lib
   falco:
     plugin: nil
     override-build: |

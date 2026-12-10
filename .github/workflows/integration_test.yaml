@@ -18,6 +18,9 @@ jobs:
       actions: read
     with:
       working-directory: .
+      # Charmcraft needs monorepo mode to resolve the shared uv workspace.
+      charmcraft-environments: |
+        CHARMCRAFT_EXPERIMENTAL_MONOREPO=1
   required_status_checks:
     name: Required Integration Test Status Checks
     runs-on: ubuntu-latest

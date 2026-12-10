@@ -15,6 +15,8 @@ runner = "uv-venv-lock-runner"
 PYTHONPATH = "{toxinidir}"
 PYTHONBREAKPOINT = "ipdb.set_trace"
 PY_COLORS = "1"
+# Coverage reads this legacy-named variable automatically; it accepts pyproject.toml.
+COVERAGE_RCFILE = "{toxinidir}/../../pyproject.toml"
 
 [env.fmt]
 description = "Apply coding style standards to code"
@@ -47,6 +49,7 @@ commands = [
   [
     "codespell",
     "{toxinidir}",
+    "--toml={toxinidir}/../../pyproject.toml",
   ],
   [
     "ruff",
@@ -68,10 +71,13 @@ commands = [
   ],
   [
     "mypy",
-    { replace = "ref", of = [
-      "vars",
-      "all_path",
-    ], extend = true },
+    "--config-file={toxinidir}/../../pyproject.toml",
+    "{toxinidir}/src/",
+  ],
+  [
+    "mypy",
+    "--config-file={toxinidir}/../../pyproject.toml",
+    "{toxinidir}/tests/",
   ],
 ]
 dependency_groups = [ "lint" ]
@@ -106,7 +112,7 @@ dependency_groups = [ "coverage-report" ]
 
 [env.static]
 description = "Run static analysis tests"
-commands = [ [ "bandit", "-c", "{toxinidir}/pyproject.toml", "-r", "{[vars]src_path}", "{[vars]tst_path}" ] ]
+commands = [ [ "bandit", "-c", "{toxinidir}/../../pyproject.toml", "-r", "{[vars]src_path}", "{[vars]tst_path}" ] ]
 dependency_groups = [ "static" ]
 
 [env.integration]
