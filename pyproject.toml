@@ -45,7 +45,7 @@ coverage-report = [
 ]
 static = [
   # Bandit 1.9.3+ reports B105 on intentional credentials in test fixtures.
-  "bandit[toml]==1.9.2",
+  "bandit[toml]==1.9.4",
 ]
 integration = [
   "allure-pytest>=2.8.18",
