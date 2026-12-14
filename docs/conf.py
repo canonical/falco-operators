@@ -247,16 +247,8 @@ html_js_files = [
     "js/overwrite_links.js",
 ]
 
-<<<<<<< before updating
-# A string of reStructuredText appended to every source file.
-rst_epilog = """
-.. include:: /reuse/links.txt
-.. include:: /reuse/substitutions.txt
-"""
-=======
 # Applies the Canonical PDF styling and configuration
 set_modern_pdf_config = True
->>>>>>> after updating
 
 # A string of reStructuredText included at the beginning of every source file.
 # rst_prolog = """
