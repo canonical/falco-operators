@@ -1,9 +1,7 @@
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
-_commit: c0f1b33
+_commit: 627bc66
 _src_path: gh:canonical/platform-engineering-documentation-files.git
 author: Canonical Ltd.
-discourse: https://discourse.charmhub.io
-display_contributors: true
 docs_host: canonical.com
 github_url: https://github.com/canonical/falco-operators
 html_favicon: ''
@@ -19,9 +17,7 @@ new_domain: canonical.com/juju/docs/falco-charms
 ogp_image: https://assets.ubuntu.com/v1/cc828679-docs_illustration.svg
 old_domain: canonical-falco-charms.readthedocs-hosted.com
 product_page: charmhub.io/falco
-product_tag: ''
 project: Falco operators
 repo_default_branch: main
 repo_folder: /docs/
 rtd_slug: juju/docs/falco-charms
-source_edit_link: https://github.com/canonical/falco-operators
