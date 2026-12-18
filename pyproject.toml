@@ -25,7 +25,7 @@ fmt = [
 ]
 lint = [
   "codespell",
-  "jubilant==1.15.0",
+  "jubilant==1.16.0",
   "mypy",
   "pep8-naming",
   "pytest",
@@ -45,13 +45,13 @@ coverage-report = [
 ]
 static = [
   # Bandit 1.9.3+ reports B105 on intentional credentials in test fixtures.
-  "bandit[toml]==1.9.2",
+  "bandit[toml]==1.9.4",
 ]
 integration = [
   "allure-pytest>=2.8.18",
   "allure-pytest-collection-report @ git+https://github.com/canonical/data-platform-workflows@v24.0.0#subdirectory=python/pytest_plugins/allure_pytest_collection_report",
   "bcrypt",
-  "jubilant==1.15.0",
+  "jubilant==1.16.0",
   # Test/CI tooling only, not a charm runtime dependency. The marker keeps the
   # universal lock resolvable on Ubuntu 22.04's Python 3.10; it does not pin the
   # charm revision. opcli is pinned separately under [tool.uv.sources].
